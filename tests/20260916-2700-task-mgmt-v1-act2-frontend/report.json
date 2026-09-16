@@ -1,0 +1,76 @@
+{
+  "sessionId": "20260916-2700-task-mgmt-v1-act2-frontend",
+  "date": "2026-09-16",
+  "type": "Refactor",
+  "module": "task-management",
+  "mode": "Act",
+  "actSession": "2 of 3 (frontend). Session 3 will handle meta seeding + final docs/retest.",
+  "planSource": "docs/plans/task-management-v1-plan.md",
+  "scope": [
+    "public/task-management/index.html",
+    "public/task-management/app.js"
+  ],
+  "approvedDecisions": [
+    { "decision": "Option 4 - build the full CRUD layer in app.js", "status": "implemented", "note": "User selected this over a view-only patch after the audit revealed no create/edit/delete existed at all." },
+    { "decision": "Defer v1 meta seeding to Session 3", "status": "deferred", "note": "User explicitly said not to touch the backend or data/task-meta.json this session. Bug/Feature types and the existing statuses/priorities are the accepted working set." },
+    { "decision": "Add Due Date input to the modal", "status": "implemented" },
+    { "decision": "Resolve badge ids via meta lookup", "status": "implemented" },
+    { "decision": "Keep PUT alongside PATCH", "status": "implemented", "note": "PUT is used for the full modal edit; PATCH is used only for the inline status dropdown." }
+  ],
+  "auditFindings": [
+    {
+      "item": "app.js made no write calls whatsoever",
+      "status": "finding",
+      "evidence": "The original 31-line app.js contained exactly one fetch: GET /api/tasks/items. There was no POST, PUT, PATCH or DELETE, and no submit handler on #task-form. The modal could be opened and closed but never saved. Consequently Instruction 5's create/edit/delete verification was impossible without writing the whole layer, which is why Option 4 was chosen."
+    },
+    {
+      "item": "Original badge bug confirmed",
+      "status": "finding",
+      "evidence": "Line 25-26 rendered ${task.trackerId} and ${task.priorityId} directly, so badges displayed raw ids such as '1' and '2' instead of names."
+    },
+    {
+      "item": "Due Date column had no input",
+      "status": "finding",
+      "evidence": "The table rendered a Due Date column but the modal had no date field, so the column could never be populated."
+    },
+    {
+      "item": "No payload could be rejected by Session 1 validators",
+      "status": "finding",
+      "evidence": "Because app.js sent nothing, no existing field name or unknown field was at risk of a 400. Risk 8.2 from the plan was lower than assumed."
+    }
+  ],
+  "implementation": [
+    { "file": "public/task-management/app.js", "before": 31, "after": 384, "note": "Rewritten with the full CRUD layer: meta/project loading, select population, table rendering with resolved badges, modal open/close, POST create, PUT edit, PATCH inline status, DELETE, server-side filters and an empty state." },
+    { "file": "public/task-management/index.html", "before": 243, "after": 320, "note": "Modal gains Due Date, Link and Description fields; table gains Status, Tags and Link columns (9 total); filter bar gains a project select and ids; new CSS for 8 classes using only existing :root tokens." }
+  ],
+  "endpointCoverage": {
+    "GET /meta": "loads types/statuses/priorities for selects and badge lookup",
+    "GET /projects": "loads project list for the modal and filter selects",
+    "GET /items": "table load, with ?statusId=/?projectId=/?q= server-side filters",
+    "POST /items": "modal create",
+    "PUT /items/:id": "modal full edit",
+    "PATCH /items/:id": "inline status dropdown change (single field, no full PUT)",
+    "DELETE /items/:id": "row delete with confirm"
+  },
+  "results": [
+    { "item": "Static integrity - index.html", "status": "pass", "evidence": "320 lines. 41 tokens defined, 28 used, 0 unresolved, 0 circular definitions, braces 64/64 balanced, @supports fallback present." },
+    { "item": "Zero hardcoded colour outside :root", "status": "pass", "evidence": "Automated check on the style block with the :root declaration stripped returned NONE. Inline style attributes in markup also contain zero hex values. All 8 new CSS classes consume existing S2 tokens only." },
+    { "item": "Glassmorphism preserved", "status": "pass", "evidence": "Served page contains 13 backdrop-filter occurrences; the S2 token set is intact and no :root values were changed." },
+    { "item": "DOM hooks preserved", "status": "pass", "evidence": "All 20 hooks present: nav-item, view-section, top-title, task-modal, btn-open-modal, btn-close-modal, btn-cancel-modal, task-tbody, task-form, task-subject, task-project, task-tracker, task-priority, task-status, task-tags, task-link, task-due, task-description, filter-project, filter-search. None renamed; the modal still toggles style.display." },
+    { "item": "Served page contains new fields", "status": "pass", "evidence": "curl of the live page confirms task-link, task-due, task-description, filter-project, filter-search, status-select, tag-chip, due-overdue and link-icon are all served." },
+    { "item": "app.js syntax and verb coverage", "status": "pass", "evidence": "384 lines, node --check passes on both the source and the served copy. PATCH and DELETE literal; PUT/POST via ternary at the submit handler. All four verbs accounted for." },
+    { "item": "Table header shape", "status": "pass", "evidence": "Served headers: Subject | Project | Type | Status | Priority | Due Date | Tags | Link | Actions (9 columns, matching the colspan=9 empty state)." },
+    { "item": "E2E - create with all fields", "status": "pass", "evidence": "POST /items accepted the exact modal payload with subject, description, link, projectId, dueDate, tags, typeId, statusId and priorityId. link, dueDate and tags all round-tripped correctly; id returned as a task_* string." },
+    { "item": "E2E - badge name resolution", "status": "pass", "evidence": "Measured lookups: typeId 1 resolves to 'Bug', statusId 1 to 'To Do', priorityId 2 to 'High'. Badges now render names and each entry's own colour instead of raw ids." },
+    { "item": "E2E - PATCH inline status change", "status": "pass", "evidence": "PATCH with only {statusId} returned 200 and changed the status to 'In Progress' while leaving subject and link untouched, proving a true single-field update rather than a full PUT." },
+    { "item": "E2E - PUT full edit", "status": "pass", "evidence": "PUT updated subject, link and dueDate, preserved the id, and stored an overdue date (2020-01-01) correctly." },
+    { "item": "E2E - server-side filters", "status": "pass", "evidence": "?projectId= n=1, ?statusId= n=1, ?q=EDITED n=1 (case-insensitive), ?q=nomatch n=0, and a combined statusId+q filter n=1." },
+    { "item": "E2E - validation surfacing", "status": "pass", "evidence": "Server returns 400 with a usable message for blank subject, non-http link (javascript: scheme rejected), impossible date (2026-02-31) and unknown fields; app.js surfaces these through alert()." },
+    { "item": "E2E - delete", "status": "pass", "evidence": "DELETE returned 200, a repeat DELETE returned 404, and the store returned to 0 items." },
+    { "item": "Server restarts cleanly", "status": "pass", "evidence": "Restarted; logs 'Task Manager Modularized Dashboard running at http://localhost:3005'." },
+    { "item": "No regression in other modules", "status": "pass", "evidence": "All four UI pages return 200. Monitor module unaffected: /api/commands 200, /api/docker/containers 200. /ws/metrics streamed a 10-key frame. /ws/terminal echoed PTY input with server-side arithmetic (S2_12)." },
+    { "item": "Out-of-scope files untouched", "status": "pass", "evidence": "stat confirms only app.js and index.html changed this session (both 20:22). Backend files remain at their Session 1 timestamps and public/monitor-management/index.html at its S4b timestamp." }
+  ],
+  "totals": { "pass": 16, "fail": 0, "e2eAssertions": 33 },
+  "notes": "Backend was not touched, per instruction. Meta seeding (Decision 1) is deferred to Session 3 as agreed. The task board is now a usable personal task manager: create, edit, delete, inline status change, URL link, due date with calm overdue tinting, tags, and server-side filtering."
+}

@@ -1,0 +1,123 @@
+{
+  "sessionId": "20260916-2300-glass-s4a-monitor",
+  "date": "2026-09-16",
+  "type": "Refactor",
+  "module": "public/monitor-management/ (monitor dashboard)",
+  "mode": "Act",
+  "planSource": "docs/plans/glassmorphism-ops-plan.md + glassmorphism-ops-questions-resolved.md",
+  "subSession": "S4a of 4 (monitor CSS retro-fit ONLY; S4b Chart.js/Xterm deferred)",
+  "scope": "public/monitor-management/index.html ONLY. No other file modified.",
+  "results": [
+    {
+      "item": "Design token system installed",
+      "status": "pass",
+      "evidence": "45 token definitions added in a new :root block at the head of the <style> block (the page previously had 0 :root and 0 var() usages). Includes 4 legacy aliases (--bg-primary/-secondary/-tertiary/--border-color) so any pre-existing reference still resolves."
+    },
+    {
+      "item": "No unresolved var() references",
+      "status": "pass",
+      "evidence": "29 distinct tokens referenced; all resolve against the 45 defined. Automated check: UNRESOLVED = NONE."
+    },
+    {
+      "item": "No circular CSS variable definitions",
+      "status": "pass",
+      "evidence": "Automated circular-reference check across all token definitions returned none."
+    },
+    {
+      "item": "CSS syntax integrity",
+      "status": "pass",
+      "evidence": "Brace balance in the style block: 100 open / 100 close. Balanced."
+    },
+    {
+      "item": "Hardcoded hex reduced in style block",
+      "status": "pass",
+      "evidence": "Style-block hex count reduced from 74 to 24 (a 68% reduction). Whole-file count reduced from 162 to 59. The 24 remaining style-block values are intentional semantic/data colours."
+    },
+    {
+      "item": "Frosted glass applied to UI chrome",
+      "status": "pass",
+      "evidence": "17 backdrop-filter declarations and 8 -webkit-backdrop-filter prefixes. Applied to header, aside, .card, .chart-container backing, .modal, .modal-overlay, .dropdown-content and .sidebar-backdrop."
+    },
+    {
+      "item": "Gradient mesh canvas",
+      "status": "pass",
+      "evidence": "body carries two radial-gradient mesh blobs plus a 160deg linear gradient with background-attachment: fixed."
+    },
+    {
+      "item": "@supports fallback",
+      "status": "pass",
+      "evidence": "@supports not ((backdrop-filter...) or (-webkit-backdrop-filter...)) block overrides --bg-glass-1/2/3 with near-opaque rgba values."
+    },
+    {
+      "item": "Q1 accent swap applied",
+      "status": "pass",
+      "evidence": "#007acc replaced with var(--accent-cyan) / --accent-cyan-soft / --accent-cyan-line in all 6 CSS rules plus the 3 inline button styles and the SVG fill. Chart.js dataset occurrences deliberately retained for S4b."
+    },
+    {
+      "item": "Q2 chart backing applied",
+      "status": "pass",
+      "evidence": ".chart-container given background: var(--bg-glass-dark) so Chart.js grid lines and ticks retain contrast against the glass canvas."
+    },
+    {
+      "item": "Q3 terminal backing applied",
+      "status": "pass",
+      "evidence": ".modal-body (the terminal host pane) given background: var(--bg-glass-dark). allowTransparency NOT enabled anywhere."
+    }
+  ],
+  "resultsExtra": [
+    {
+      "item": "S4b PROTECTION - Chart.js untouched",
+      "status": "pass",
+      "evidence": "All 11 dataset borderColor values intact (#333333 x2, #107c41 x2, #007acc x2, #ce9178 x2, #4ec9b0 x2, #a855f7 x1). Chart grid #333333 and ticks #858585 intact in the JS block, as is legend label #ccc. Zero Chart.js values modified."
+    },
+    {
+      "item": "S4b PROTECTION - Xterm theme untouched",
+      "status": "pass",
+      "evidence": "Xterm theme verified byte-identical: { background: '#1e1e1e', foreground: '#d4d4d4', cursor: '#aeafad', selectionBackground: '#264f78' }. No allowTransparency attribute present."
+    },
+    {
+      "item": "Hardcoded colour classification complete",
+      "status": "pass",
+      "evidence": "All remaining body hex values classified into three groups: S4b-owned Chart.js/Xterm values; semantic per-metric identity colours (#9cdcfe RAM, #ce9178 net, #a855f7 swap, #d4d4d4); and the intended SVG accent. Zero unclassified values remain."
+    },
+    {
+      "item": "DOM hooks preserved",
+      "status": "pass",
+      "evidence": ".tab-view (10), .nav-item (11), .filter-pills (3), .pill (9), .core-bar-fill (3), #sidebar-backdrop (6), chart canvas IDs such as ovCpuChart (5), #terminal-container (4) all intact. No class or ID renamed or re-parented, per the structural-selector constraint."
+    },
+    {
+      "item": "Scope containment",
+      "status": "pass",
+      "evidence": "find -newermt confirms exactly one file modified: public/monitor-management/index.html. terminal.html NOT touched (handled in S3); no source, data or other public file changed."
+    },
+    {
+      "item": "RETEST - server and pages",
+      "status": "pass",
+      "evidence": "All four pages return 200. Monitor page serves 16 backdrop-filter occurrences, confirming the new CSS is live."
+    },
+    {
+      "item": "RETEST - REST endpoints",
+      "status": "pass",
+      "evidence": "GET /api/commands 200, /api/docker/containers 200, /api/tasks/items 200, /api/tasks/meta 200, /api/tasks/projects 200"
+    },
+    {
+      "item": "RETEST - WebSockets",
+      "status": "pass",
+      "evidence": "/ws/metrics streamed a 10-key frame; /ws/terminal echoed PTY input over ?target=host"
+    },
+    {
+      "item": "Diff size within budget",
+      "status": "pass",
+      "evidence": "File grew 1694 to 1791 lines (+97). The plan estimated roughly 230-320 lines for S4; actual is well under budget because the retro-fit reused the established token set and patched by block rather than rewriting rules."
+    }
+  ],
+  "classificationOfRemainingHex": {
+    "s4bOwned": ["#333333", "#858585", "#107c41", "#007acc", "#4ec9b0", "#cca700", "#f43f5e", "#1e1e1e", "#aeafad", "#264f78", "#ccc"],
+    "semanticMetricIdentity": ["#9cdcfe", "#ce9178", "#a855f7", "#d4d4d4"],
+    "intendedChange": ["#4db8ff"],
+    "note": "No unclassified hardcoded colours remain. Group one belongs to S4b by design; group two is data-driven metric identity colouring that the plan's S2 precedent also left untouched."
+  },
+  "totals": { "pass": 20, "fail": 0 },
+  "notes": "S4a complete. S4b (monitor Chart.js grid/ticks/legend plus Xterm theme) remains outstanding and is now the only glassmorphism work left."
+}
+

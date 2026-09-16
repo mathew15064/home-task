@@ -1,0 +1,63 @@
+{
+  "sessionId": "20260916-2200-glass-s2s3-and-defects",
+  "date": "2026-09-16",
+  "type": "Fix / Refactor",
+  "module": "public/ (task board, terminal) + task-management (path fix) + docs",
+  "mode": "Act",
+  "scope": "Phase 1: three pre-existing defects. Phase 2: sub-sessions S2 and S3 of the glassmorphism plan.",
+  "phase1_defects": [
+    {
+      "item": "Defect 1 - docs/BOOTSTRAP.md truncated rule + orphaned tail",
+      "status": "fixed",
+      "evidence": "Section 3.3 rule joined into one complete sentence (now L55-56). Orphaned fragment 'HTTP handling into a service...' removed from its stranded position at the old L175. File went from 175 to 174 lines and now ends cleanly on the documentation index table. A docs/plans/ row was added to that table since plans are now part of the workflow."
+    },
+    {
+      "item": "Defect 2 - task-management/routes.js path bug",
+      "status": "fixed",
+      "evidence": "Changed '../../data' to '../../../data' on lines 6-7. Path now resolves to /home/work_space/server/data/tasks.json (verified with path.join before restart). Server restarted; all 6 task endpoints now return 200. Full CRUD round-trip verified: POST created id=1789562080161, PUT persisted the change, GET reflected it, DELETE returned success and the store returned to []."
+    },
+    {
+      "item": "Defect 3 - Plan section 7 open questions",
+      "status": "resolved",
+      "evidence": "All 6 questions answered in docs/plans/glassmorphism-ops-questions-resolved.md with page-level measurement. Key correction: #007acc appears 12 times (not 17) and ONLY on the monitor page; the task board and terminal have zero occurrences, so the accent decision does not affect S2/S3 at all."
+    }
+  ],
+  "subsessions": [
+    {
+      "item": "S2 - task board glassmorphism",
+      "status": "pass",
+      "evidence": "public/task-management/index.html: 41 tokens defined, 24 used, 0 unresolved, 0 circular, 49/49 braces balanced, 13 backdrop-filter, 6 -webkit- prefixes, @supports fallback present, gradient mesh present, 0 hardcoded hex outside :root. Sidebar, top-bar, filter-bar, table-wrapper and modal-content all frosted."
+    },
+    {
+      "item": "S2 - Q5 authorised app.js badge edit",
+      "status": "pass",
+      "evidence": "Removed style=\"background: #333\" from the 2 badge template literals (app.js L25-26). Now 0 inline background styles, 2 class=\"badge\" occurrences. The fetch call and all logic are intact. Presentation-only change."
+    },
+    {
+      "item": "S3 - terminal glassmorphism",
+      "status": "pass",
+      "evidence": "public/monitor-management/terminal.html: 28 tokens defined, 13 used, 0 unresolved, 0 circular, 10/10 braces balanced, 4 backdrop-filter, 2 -webkit-, @supports present, gradient mesh present, 0 hardcoded hex outside :root. Removed the inline style from #conn-status and moved font-size to the stylesheet."
+    },
+    {
+      "item": "S3 - Q3 Xterm ruling applied",
+      "status": "pass",
+      "evidence": "Xterm theme verified BYTE-IDENTICAL: { background: '#1e1e1e', foreground: '#d4d4d4', cursor: '#aeafad', selectionBackground: '#264f78' }. allowTransparency was NOT enabled. The terminal pane uses --bg-glass-dark (rgba(10,12,18,0.55)) so the opaque Xterm canvas reads as a recessed dark pane rather than a solid box in a frosted panel."
+    }
+  ],
+  "retest": [
+    { "item": "UI pages", "status": "pass", "evidence": "/ 200, /monitor-management/index.html 200, /task-management/index.html 200, /monitor-management/terminal.html 200" },
+    { "item": "Glass CSS served", "status": "pass", "evidence": "task board 7 backdrop-filter occurrences served; terminal 3; task app.js badge inline styles 0" },
+    { "item": "Task API - all 6 endpoints", "status": "pass", "evidence": "GET /api/tasks/meta 200, /projects 200, /items 200. Previously all returned 500. This is the first session in which the task API works." },
+    { "item": "Task CRUD round-trip", "status": "pass", "evidence": "CREATE then UPDATE then GET reflected change then DELETE returned {success:true}; store returned to []" },
+    { "item": "Task board render path", "status": "pass", "evidence": "Seeded a record with trackerId and priorityId, confirmed /api/tasks/items returned it, then deleted it. The board now has a working data path end to end." },
+    { "item": "Monitor endpoints", "status": "pass", "evidence": "GET /api/commands 200, GET /api/docker/containers 200" },
+    { "item": "WebSocket /ws/metrics", "status": "pass", "evidence": "Frame received, 10 keys" },
+    { "item": "WebSocket /ws/terminal", "status": "pass", "evidence": "PTY echoed GLASS_OK over ?target=host" },
+    { "item": "S2 DOM/JS hooks preserved", "status": "pass", "evidence": "All 10 hooks present in both html and app.js: nav-item, view-section, top-title, task-modal, btn-open-modal, btn-close-modal, btn-cancel-modal, task-tbody, badge, action-btn" },
+    { "item": "S3 DOM/JS hooks preserved", "status": "pass", "evidence": "conn-status, terminal-container, window-title, terminal-wrapper all present" },
+    { "item": "Server boots after source change", "status": "pass", "evidence": "Restarted via node server.js; logged 'Task Manager Modularized Dashboard running at http://localhost:3005'; GET / returned 200" },
+    { "item": "Monitor page NOT touched", "status": "pass", "evidence": "public/monitor-management/index.html unmodified, per instruction to not touch its 162 hardcoded hex values or Chart.js. Still 12 #007acc occurrences and 4 Chart.js instances pending S4a/S4b." }
+  ],
+  "totals": { "pass": 16, "fail": 0 },
+  "notes": "Phase 1 resolved all three defects. Phase 2 shipped S2 and S3. S4a (monitor CSS retro-fit) and S4b (monitor Chart.js + Xterm) remain. The task API path bug had been returning 500 on every endpoint since before this session series began."
+}

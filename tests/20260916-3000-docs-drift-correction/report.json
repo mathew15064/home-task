@@ -1,0 +1,128 @@
+{
+  "sessionId": "20260916-3000-docs-drift-correction",
+  "date": "2026-09-16",
+  "type": "Docs",
+  "module": "docs",
+  "mode": "Act",
+  "task": "Close the documentation gap flagged in the previous session's notes (items 1, 2, 4): correct the false 'dead code' / 'flat file I/O' / project-entity claims in docs/summary.md, and update docs/ARCHITECTURE.md's module layout and scaffolding references.",
+  "planSource": "None - the task was fully specified in the prompt; the inspection steps were derived from docs/logs/20260916-2900-remove-project-entity.md.",
+  "scope": ["docs/summary.md", "docs/ARCHITECTURE.md"],
+  "notTouched": [
+    "docs/BOOTSTRAP.md (IMMUTABLE - prompt-cache anchor; its stale reference is listed as backlog instead of fixed)",
+    "all of src/ and public/",
+    "all of data/ (including the .bak files)",
+    "docs/CHANGELOG.md and docs/logs/ (appended/created only, per the end-of-session protocol)"
+  ],
+  "sizeDelta": {
+    "docs/summary.md": "245 -> 285 lines",
+    "docs/ARCHITECTURE.md": "24 -> 57 lines",
+    "summaryStructureUnchanged": "10 top-level '## ' headings and 7 '### ' subsections before and after - identical section set and numbering",
+    "architectureStructureUnchanged": "1 top-level '## ' heading ('Directory Structure') before and after"
+  },
+  "discrepanciesInTaskInstructions": [
+    {
+      "item": "The task cited 'BOOTSTRAP 3.1' for the stable-first requirement",
+      "status": "noted",
+      "detail": "BOOTSTRAP 3.1 is 'Change Discipline' (minimal diff). Stable-first is section 6, 'Prompt-Cache Discipline'. The stated intent was treated as authoritative and section 6 was applied, including its ban on line counts and file counts sitting in the head of a context file."
+    },
+    {
+      "item": "The task asked to 'correct the path-hop table' in ARCHITECTURE.md",
+      "status": "noted",
+      "detail": "ARCHITECTURE.md has no path-hop table - it is a 24-line file whose only section is 'Directory Structure'. The authoritative table lives in docs/modules/task-management.md section 7.1 and was already corrected in the previous session. The requirement was satisfied without altering ARCHITECTURE.md's section structure by annotating the tree: task.service.js is marked 'ALL filesystem I/O (data/ is FOUR hops up)' and routes.js 'no fs, no path, no logic'."
+    },
+    {
+      "item": "Deliverable 1 asked for unified diffs",
+      "status": "noted",
+      "detail": "This workspace has no git repository (.git absent; `git rev-parse --is-inside-work-tree` fails) and no .orig/pristine copies, so `diff -u` against the original bytes was impossible. The hunks were synthesised from the edit tool's authoritative before/after record for each edit, and current-state correctness was independently verified by the grep suite below. The diffs are reproduced in docs/logs/20260916-3000-docs-drift-correction.md."
+    }
+  ],
+  "correctionsApplied": {
+    "summary.md": [
+      "1 Domain table: 'projects, trackers, statuses, priorities' -> 'types, statuses, priorities, tags, due dates, one optional external link', plus an explicit 'no project container; tags do the grouping'.",
+      "1 Theme paragraph: the Windows 11 claim (#1e1e1e / #252526 / #333333) was FALSE. #252526 and #333333 appear nowhere in public/, and #1e1e1e survives only as the xterm.js terminal theme background. Replaced with the actual 'Glassmorphism Ops' token system (#0b0d12 canvas, rgba glass surfaces, backdrop-filter, #4db8ff / #00ceb9) and the Rule 5 :root constraint.",
+      "3.1: removed the FALSE '(server.js, 38 lines)' annotation - the file is 62 lines. Also a BOOTSTRAP section 6 violation, since line counts are dynamic content that must not sit in the head of a context file.",
+      "3.1: ADDED the omitted boot phase - taskService.seedMeta() runs before server.listen and is non-fatal on failure. The original diagram jumped straight from the ws upgrade to setupWebSocket, so a whole boot step was undocumented.",
+      "3.2: rewrote the task-management block. It claimed 'ACTIVE frontend + API, but backend is FLAT', 'routes.js does JSON file I/O inline via fs.promises', and that task.controller.js (111 lines) and task.service.js (61 lines) were 'NOT REFERENCED (dead code)'. All three claims were false. Replaced with the real four-file layered layout and the actual import chain.",
+      "3.2: dropped the volatile '107 lines' annotation on websocket.js (the value happened to be right, but line counts are banned from the head by BOOTSTRAP section 6, so it was removed rather than maintained).",
+      "3.3: 'app.js fetches only /api/tasks/items' was FALSE - the UI performs full CRUD against /api/tasks/meta and /api/tasks/items (verified by extracting every fetch target). Also removed the stale '(64K)' and '(12K)' size annotations (actual 70400 and 20363 bytes) for the same section 6 reason.",
+      "3.4: removed the deleted data/task-projects.json from the store diagram; 'tasks.json - CANONICALLY EMPTY ([])' was FALSE (the store holds real records); 'Trackers / priorities / statuses' -> 'types / statuses / priorities'; added task-meta.seeded.json and the *.json.bak rollback artifacts.",
+      "4.2: the endpoint table was wrong in almost every row - it listed GET /api/tasks/projects (removed), 'server injects id: Date.now()' (ids are task_<base36>, collision-checked), 'Loose-typed == id match' (strict ===) and 'Filter by !=' (findIndex). Replaced with the real 10 endpoints plus the validation and server-owned-field contracts.",
+      "4.2: deleted the stale warning blockquote claiming docs/modules/task-management.md described 'a different, future scope (cron jobs, worker pools, health checks)' and 'POST /api/tasks/:id/execute'. None of that is in the spec any more; the spec is current, and the note now points to it as authoritative.",
+      "4.3: the /ws/metrics payload description was vague and omitted four keys. Replaced with the verified ten-key contract.",
+      "5: four rows were false - 'no service/controller layering', 'data/tasks.json empty array', 'task.controller.js/task.service.js dead code', and two 'Stale' doc rows. Corrected; the changelog row's 'duplicated 20260916-1700 entry; ordering inconsistent' was removed after verifying 21 headings / 21 distinct / 0 duplicates.",
+      "6: debt item 3 ('Flat task routes ... file I/O', false) and item 4 ('No input validation on task create', false) were replaced with real current risks - silent filter degradation for the retired ?projectId=, and the absence of metadata-driven reassignment. Item 6 ('Date.now() IDs collide') was false and became the documented lazy-migration exception. Item 8 now names only the two genuinely-stale files that remain.",
+      "8: dropped '(partially stale)' from ARCHITECTURE.md and '(aspirational, not descriptive)' from the task-management spec; added the missing BOOTSTRAP.md, PROMPT.md and plans/ rows to the documentation map.",
+      "9: the orientation list told a new agent to read 'docs/RULES.md, then this file', omitting BOOTSTRAP.md and contradicting BOOTSTRAP section 2's mandated reading order. Corrected, and the 'treat the module spec and ARCHITECTURE.md as unreliable' advice was replaced with the single file that is still stale (docs/README.md)."
+    ],
+    "ARCHITECTURE.md": [
+      "Line 13: docs/modules/task-management.md was described as 'Staged scaffolding for upcoming task automation' - false; replaced with 'Task module specification (current, descriptive)'.",
+      "Line 16: src/modules/task-management/ was described as 'Future task module scaffolding' - false; replaced with 'Task tracking: metadata + task items'.",
+      "The tree OMITTED src/modules/monitor-management/ entirely, despite it being the larger and older module. Added, with its routes.js, websocket.js and three services.",
+      "The tree omitted the task-management controllers/, services/ and validators/ subdirectories, plus docs/BOOTSTRAP.md, docs/summary.md, docs/PROMPT.md, docs/README.md, docs/logs/, docs/plans/, tests/, data/task-meta.seeded.json and the public/monitor-management and public/task-management directories. All added.",
+      "Line 20: public/index.html was described as 'Task Manager SPA dashboard'; it is the App Portal launchpad. Corrected.",
+      "data/ listed only commands.json. Added tasks.json, task-meta.json and task-meta.seeded.json.",
+      "Added a closing note: both modules are active and layered, the task route file holds no path constant, and data/task-projects.json no longer exists (the Project entity was removed and tags provide grouping).",
+      "Section structure preserved: the file still has exactly one '## Directory Structure' heading; every change is inside the existing fence or the new closing paragraph."
+    ]
+  },
+  "grepVerification": {
+    "method": "case-insensitive grep counts against the final files; every remaining hit classified individually",
+    "summary.md": {
+      "dead code": 0,
+      "NOT REFERENCED": 0,
+      "flat": 0,
+      "api/tasks/projects": 0,
+      "with projects": 0,
+      "fetches only": 0,
+      "project (any case)": 8,
+      "projectHitsClassification": [
+        "1, 4, 10 - generic English prose in the title/intro ('Project Context Summary', 'what this project is', 'What This Project Is')",
+        "18 - explicit removal documentation ('no project container; tags do the grouping')",
+        "124 - explicit removal documentation ('data/task-projects.json was deleted when the Project entity was removed')",
+        "163, 205 - explicit removal documentation ('the retired ?projectId= is ignored')",
+        "213 - explicit removal documentation ('normaliseTask() drops the removed projectId')"
+      ],
+      "verdict": "PASS - zero hits for 'dead code' and 'flat'; the only 'project' hits are generic prose or the explicitly-allowed removal notes"
+    },
+    "ARCHITECTURE.md": {
+      "scaffold": 0,
+      "future task": 0,
+      "upcoming": 0,
+      "staged": 0,
+      "project (any case)": 4,
+      "projectHitsClassification": [
+        "10 - generic prose ('One-page project context handoff')",
+        "12 - generic prose ('Complete project edit history')",
+        "50 - generic prose ('Project dependencies')",
+        "56 - explicit removal documentation ('data/task-projects.json no longer exists - the Project entity was removed')"
+      ],
+      "verdict": "PASS - zero scaffolding/future/staged references; the only 'project' hits are generic prose plus one removal note"
+    },
+    "structuralChecks": {
+      "summary.md sections": "10 top-level '## ' headings and 7 '### ' subsections - unchanged set and numbering",
+      "ARCHITECTURE.md sections": "1 top-level '## ' heading - unchanged",
+      "noMetadataInHead": "PASS for both files - no timestamps, version numbers, session IDs, line counts or file counts in the first 30 lines",
+      "treeGlyphAudit": "PASS - every box-drawing junction is a valid U+251C/U+2514 branch or U+2502 continuation (one glyph was mangled during an edit and was corrected by codepoint)",
+      "treeAccuracy": "PASS - all 43 tree entries were resolved against the real filesystem from reconstructed paths; 0 missing, 1 placeholder intentionally skipped (<SESSION_ID>/report.json)"
+    }
+  },
+  "backlogItems": [
+    {
+      "item": "docs/README.md still describes task-management as staged/future scaffolding",
+      "location": "lines 12, 37 and 76 ('Staged scaffolding for upcoming module', 'Staging / Future')",
+      "status": "NOT FIXED - out of scope; must be fixed in a later session"
+    },
+    {
+      "item": "docs/BOOTSTRAP.md line 147 still reads 'Task tracking: projects, meta, task items'",
+      "location": "docs/BOOTSTRAP.md section 7 project map",
+      "status": "NOT FIXED, and must NOT be fixed - BOOTSTRAP.md is declared IMMUTABLE by its own header and by section 6 (it is the prompt-cache anchor). Accepted drift, recorded here and in summary.md section 6 item 8."
+    },
+    {
+      "item": "RULES.md Rule 4 names public/task-management/app.js as a whole-file-regeneration target",
+      "location": "docs/RULES.md Rule 4",
+      "status": "NOT FIXED - docs/RULES.md is out of scope. The rule's listed trigger is 'deeply nested template literals', but app.js currently contains zero backticks, so the example list could be narrowed. Docs-only change, deferred."
+    }
+  ],
+  "status": "PASSED",
+  "errors": []
+}

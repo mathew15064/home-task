@@ -1,0 +1,15 @@
+{
+  "trackers": [
+    {"id": 1, "name": "Bug", "color": "#ff4d4d"},
+    {"id": 2, "name": "Feature", "color": "#00ceb9"}
+  ],
+  "priorities": [
+    {"id": 1, "name": "Urgent", "color": "#ff4d4d"},
+    {"id": 2, "name": "High", "color": "#ffa500"}
+  ],
+  "statuses": [
+    {"id": 1, "name": "To Do", "color": "#888"},
+    {"id": 2, "name": "In Progress", "color": "#00ceb9"},
+    {"id": 3, "name": "Done", "color": "#4caf50"}
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "task_bjxs8qk",
+    "subject": "Nguyên Coding",
+    "description": "eh",
+    "link": "https://vibeui.online/",
+    "typeId": 1,
+    "statusId": 3,
+    "priorityId": 3,
+    "dueDate": "2026-09-16",
+    "tags": [
+      "Shipping base calendar"
+    ],
+    "createdAt": "2026-09-16T13:38:23.876Z",
+    "updatedAt": "2026-09-16T14:55:11.696Z"
+  }
+]

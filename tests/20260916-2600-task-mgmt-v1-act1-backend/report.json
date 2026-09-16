@@ -1,0 +1,83 @@
+{
+  "sessionId": "20260916-2600-task-mgmt-v1-act1-backend",
+  "date": "2026-09-16",
+  "type": "Refactor",
+  "module": "task-management",
+  "mode": "Act",
+  "actSession": "1 of 3 (backend). Frontend is session 2; docs+retest is session 3.",
+  "planSource": "docs/plans/task-management-v1-plan.md",
+  "scope": [
+    "src/modules/task-management/routes.js",
+    "src/modules/task-management/controllers/task.controller.js",
+    "src/modules/task-management/services/task.service.js",
+    "src/modules/task-management/validators/task.validator.js (new)",
+    "data/task-meta.json",
+    "docs/modules/task-management.md"
+  ],
+  "criticalGuardrails": [
+    {
+      "item": "Dead service hardcoded path NOT copied",
+      "status": "pass",
+      "evidence": "The old DATA_DIR = '/home/temp/test_opencode/data' was deleted. grep for '/home/temp' across the module returns zero matches. DATA_DIR is now derived from __dirname."
+    },
+    {
+      "item": "Path quirk preserved - AND corrected for depth",
+      "status": "pass",
+      "evidence": "IMPORTANT: the plan specified '../../../data' (three hops), correct for routes.js. The service lives one directory deeper (services/), so three hops resolved to the nonexistent src/data/ - the exact defect that previously caused HTTP 500 on every endpoint. Caught by an automated DATA_DIR existence assertion before any endpoint test, corrected to '../../../../data' (four hops). Verified: DATA_DIR = /home/work_space/server/data, exists = true."
+    },
+    {
+      "item": "One-shot .bak backup before migration",
+      "status": "pass",
+      "evidence": "Three backups created before any write: task-meta.json.bak, tasks.json.bak, task-projects.json.bak. backupOnce() never overwrites an existing backup. The .bak preserves the ORIGINAL shape including the trackers key, confirmed by parsing it."
+    },
+    {
+      "item": "Migration idempotent and additive",
+      "status": "pass",
+      "evidence": "Ran the migration, re-read, and compared: STABLE (byte-identical on second pass). All 7 records preserved (2 types, 3 statuses, 2 priorities) with original names and colours intact."
+    },
+    {
+      "item": "Renamed key not deleted in the same release",
+      "status": "pass_with_documented_deviation",
+      "evidence": "User decision 4 explicitly overrode the plan's 'keep trackers for one release' rule, approving an outright rename with no alias. Honoured as the newer, more explicit instruction: trackers is removed from the live file. The plan's rollback intent is preserved instead by task-meta.json.bak, which retains the original trackers shape."
+    }
+  ],
+  "implementation": [
+    { "file": "services/task.service.js", "before": 61, "after": 279, "note": "Rewritten from scratch. Owns all fs I/O. Atomic writes via tmp+rename. Lazy normalisation for tasks and meta. ensureBackups helper." },
+    { "file": "validators/task.validator.js", "before": 0, "after": 270, "note": "NEW. Pure functions. 10-field contract. Rejects unknown fields. Whitelists the :type param." },
+    { "file": "controllers/task.controller.js", "before": 111, "after": 205, "note": "Rewritten and revived. HTTP boundary only - verified zero fs/path imports. try/catch wrapper maps faults to 500 {error}." },
+    { "file": "routes.js", "before": 34, "after": 33, "note": "Reduced to a pure route table. No fs, no path, no logic. Mounts 10 endpoints." },
+    { "file": "data/task-meta.json", "before": 14, "after": 33, "note": "trackers renamed to types; order added to every entry. 7 records preserved." },
+    { "file": "docs/modules/task-management.md", "before": 140, "after": 218, "note": "Rule 2. Rewritten to describe the real v1 module, including the depth-dependent path rule." }
+  ],
+  "endpointResults": {
+    "harness": "38 assertions covering every endpoint plus negative cases and filters",
+    "pass": 38,
+    "fail": 0,
+    "breakdown": {
+      "GET /meta": "200, returns types/statuses/priorities",
+      "GET /projects": "200 array",
+      "POST /projects": "201 created; 400 without name",
+      "GET /items": "200 array; filters projectId, statusId and q (case-insensitive) all verified",
+      "GET /items/:id": "200 found; 404 missing",
+      "POST /items": "201 created; id is task_* string; subject trimmed; tags deduped; updatedAt written",
+      "POST /items validation": "400 for: missing subject, invalid URL, unknown typeId, unknown projectId, impossible date (2026-02-31), unknown field",
+      "PUT /items/:id": "200 merge with id preserved; 404 missing",
+      "PATCH /items/:id": "200 partial update leaving other fields untouched; empty body accepted",
+      "DELETE /items/:id": "200 success; 404 on repeat",
+      "POST /meta/:type": "201 created; 409 duplicate name; 404 for __proto__ and bogus type (whitelist holds)",
+      "persistence": "link, tags and projectId all survive a write/read round trip"
+    }
+  },
+  "otherVerification": [
+    { "item": "Atomic write survives SIGKILL mid-write", "status": "pass", "evidence": "529 concurrent POSTs hammered the server while SIGKILL terminated it mid-flight. All three JSON files remained valid and parseable; zero leftover .tmp files. The previous truncate-then-write approach would have corrupted here." },
+    { "item": "Server boots cleanly after refactor", "status": "pass", "evidence": "Restarted twice; logs 'Task Manager Modularized Dashboard running at http://localhost:3005'; GET / returns 200." },
+    { "item": "All four UI pages still serve", "status": "pass", "evidence": "/ 200, /monitor-management/index.html 200, /task-management/index.html 200, /monitor-management/terminal.html 200" },
+    { "item": "Frontend backward compatibility", "status": "pass", "evidence": "Untouched public/task-management/app.js still fetches /api/tasks/items and receives 200. No endpoint was dropped, so the current UI keeps working until session 2." },
+    { "item": "Monitor module unaffected", "status": "pass", "evidence": "GET /api/commands 200, GET /api/docker/containers 200, /ws/metrics streamed a 10-key frame, /ws/terminal echoed PTY input." },
+    { "item": "Layering boundary enforced", "status": "pass", "evidence": "grep for fs/path imports in routes.js and task.controller.js returns zero matches; only task.service.js performs I/O." },
+    { "item": "Validator unit cases", "status": "pass", "evidence": "13 cases run directly against the validator, including the __proto__ prototype-pollution guard, real-calendar-date rejection, tag dedupe and server-owned field tolerance." },
+    { "item": "Test residue cleaned", "status": "pass", "evidence": "249 probe tasks, the test project and the test Idea type were removed. Final state: items 0, projects 0, types back to the original Bug/Feature." },
+    { "item": "Out-of-scope files untouched", "status": "pass", "evidence": "public/task-management/* and src/modules/monitor-management/* were not modified." }
+  ],
+  "totals": { "pass": 38, "fail": 0, "endpointAssertions": 38, "otherChecks": 9 }
+}

@@ -1,0 +1,118 @@
+{
+  "sessionId": "20260916-2900-remove-project-entity",
+  "date": "2026-09-16",
+  "type": "Refactor",
+  "module": "task-management",
+  "mode": "Act",
+  "planSource": "Plan-mode audit in the preceding session. One open decision (tag filter control) was put to the user, who chose: text input #filter-tag + <datalist id=\"tag-list\"> of distinct tags, exact case-insensitive match. No docs/plans file was emitted; the plan lives in the session transcript.",
+  "modulesTested": ["API", "WebSocket", "UI", "Data", "Docs"],
+  "scope": [
+    "src/modules/task-management/routes.js",
+    "src/modules/task-management/controllers/task.controller.js",
+    "src/modules/task-management/services/task.service.js",
+    "src/modules/task-management/validators/task.validator.js",
+    "public/task-management/index.html",
+    "public/task-management/app.js",
+    "data/task-projects.json (deleted)",
+    "data/tasks.json (lazy migration, never hand-edited)",
+    "data/task-meta.json (inspected: no-op)",
+    "docs/modules/task-management.md"
+  ],
+  "approvedDecisions": [
+    { "decision": "1. Grouping via tags; no project field on tasks", "status": "implemented" },
+    { "decision": "2. Replace ?projectId= with ?tag=; keep ?statusId= and ?q=", "status": "implemented" },
+    { "decision": "3. Tag match semantics: single value, exact, case-insensitive", "status": "implemented" },
+    { "decision": "4. Tag filter control: #filter-tag text input + datalist", "status": "implemented", "note": "Confirmed by the user; reuses the existing .filter-select class so zero new CSS was needed." },
+    { "decision": "5. Delete data/task-projects.json outright; keep the .bak as the rollback artifact", "status": "implemented" },
+    { "decision": "6. Lazy migration: delete next.projectId in normaliseTask()", "status": "implemented" },
+    { "decision": "7. data/task-meta.json: no 'projects' key existed - no-op", "status": "verified", "note": "Confirmed by grep before and after; the file was never edited." },
+    { "decision": "8. Preserve the path-hop quirk (service 4 hops)", "status": "implemented", "note": "DATA_DIR and the warning comment are byte-identical; routes.js gains no path code." },
+    { "decision": "9. app.js edited via targeted patches + node --check", "status": "implemented", "note": "Measured 0 backticks in app.js, so the nested-template-literal hazard Rule 4 guards against cannot occur; the node --check gate was applied regardless." },
+    { "decision": "10. Tags column stays in place; reorder deferred", "status": "implemented" },
+    { "decision": "11. One Act session", "status": "implemented" },
+    { "decision": "12. Scope widening to summary.md / ARCHITECTURE.md", "status": "declined", "note": "The task said 'Scope (only these files)', so their now-stale project references were left untouched and recorded as follow-ups instead." }
+  ],
+  "keyFindings": [
+    {
+      "item": "docs/summary.md was factually wrong about this module",
+      "status": "noted",
+      "evidence": "summary.md 3.2 states routes.js 'does JSON file I/O inline' and that controllers/task.controller.js and services/task.service.js are 'NOT REFERENCED (dead code)'. Ground truth: routes.js is mount-only and requires the controller, and server.js:37 requires the service for boot seeding. The layering is live. A plan built on the summary would have been wrong."
+    },
+    {
+      "item": "The task cited 'spec 6.1' for the path-hop quirk, which does not exist",
+      "status": "resolved",
+      "evidence": "The quirk is documented at 7.1; section 6 is 'Migration & Normalisation' with no 6.1. The stated intent (3-hop routes / 4-hop service) was treated as authoritative."
+    },
+    {
+      "item": "There is no 3-hop path in routes.js to preserve",
+      "status": "resolved",
+      "evidence": "routes.js (now 30 lines) contains no path import and no data path at all - it is mount-only. Only the service's 4-hop DATA_DIR is live code. The requirement reduced to: never introduce a path into routes.js, and keep the service at exactly 4 hops. Verified: DATA_DIR resolves to /home/work_space/server/data, which exists."
+    },
+    {
+      "item": "The removal deliberately breaks the spec's documented golden rule",
+      "status": "documented",
+      "evidence": "Spec 6 previously stated the migration 'never drops a field... only adds or renames'. Dropping projectId is an approved exception, so section 6 now records it explicitly, including why no task can be lost."
+    }
+  ],
+  "implementation": [
+    { "file": "src/modules/task-management/routes.js", "note": "Removed the 3 project routes. 35 -> 30 lines, mount-only, no path code added." },
+    { "file": "src/modules/task-management/controllers/task.controller.js", "note": "Removed the projectIds() helper, getProjects/createProject/deleteProject and their exports. getItems reads ?tag= instead of ?projectId=. Dropped the projectIds argument from both validateTask call sites and the projectId field from created records." },
+    { "file": "src/modules/task-management/services/task.service.js", "note": "Removed PROJECTS_FILE, generateProjectId, readProjects, writeProjects, the ensureBackups projects line and their exports. normaliseTask now executes delete next.projectId. DATA_DIR and the path-quirk comment left byte-identical." },
+    { "file": "src/modules/task-management/validators/task.validator.js", "note": "Removed projectId from TASK_FIELDS, plus PROJECT_FIELDS, validateProject, MAX_NAME (dead once validateProject went), the projectIds parameter, knownProjects, the projectId block, and the PROJECT_FIELDS/validateProject exports." },
+    { "file": "public/task-management/index.html", "note": "Removed the Projects nav item and #view-projects together (they must go as a pair - the nav handler dereferences dataset.target). Replaced #filter-project with the #filter-tag input + #tag-list datalist. Removed the Project column and the modal Project field. All three colspan=9 became colspan=8." },
+    { "file": "public/task-management/app.js", "note": "Removed PROJECTS, projectName(), loadProjects(), populateFilterProjectSelect(), renderProjects(), the #project-list listener, the modal/filter select wiring, the projectId payload key and the project cell. Added TAG_OPTIONS (additive union), harvestTags() and renderTagOptions(). currentFilters() emits tag. 547 -> 496 lines." },
+    { "file": "data/task-projects.json", "note": "Deleted. data/task-projects.json.bak retained as the rollback artifact." },
+    { "file": "docs/modules/task-management.md", "note": "Section sync: 1 (tags are the grouping mechanism + removal note), 2.3 (8-column table, tag filter documented), 3.1 (projectId row deleted), 3.2 (replaced with a 'Grouping - tags, not projects' section, keeping 3.1-3.4 contiguous), 3.4 (Project -> Removed), 4 (thirteen -> ten endpoints, 3 rows deleted, 409 narrowed, tag filter row + exact-match and legacy-param notes), 5.2 (reset no longer mentions task-projects.json), 6 (documented exception + amended golden rule), 7.1 (present-behaviour note on the 3-hop row), 7.3 (project id format dropped), 8.1/8.2." }
+  ],
+  "verification": {
+    "syntax": "node --check PASS on all five changed JS files (routes.js, task.controller.js, task.service.js, task.validator.js, app.js).",
+    "unit": [
+      "module router loads cleanly (require succeeds) - the routes -> controller -> service -> validator chain is intact",
+      "DATA_DIR resolves to /home/work_space/server/data and exists - the 4-hop path quirk is preserved",
+      "PROJECTS_FILE is no longer an export of the service",
+      "normaliseTask() output contains no projectId key",
+      "validateTask() rejects projectId: 'Unknown field(s): projectId'",
+      "validateTask() normalises a CSV tags input 'alpha, beta, alpha' to ['alpha','beta']"
+    ],
+    "removedEndpoints": "GET /projects 404, POST /projects 404, DELETE /projects/:id 404 (3/3)",
+    "survivingEndpoints": "GET /meta 200, GET /items 200, GET /items/:id 200, GET /items/unknown 404, POST /items 201, PUT /items/:id 200, PATCH /items/:id 200, DELETE /items/:id 200 then 404, POST /meta/:type 201, duplicate name 409, PUT /meta/:type/:id 200, DELETE /meta/:type/:id 200, DELETE in-use meta 409 with count 1, POST /meta/bogus 404 (14/14)",
+    "writePathGuards": "POST and PUT carrying projectId both returned 400 'Unknown field(s): projectId' (2/2). PATCH with only statusId left subject and tags untouched.",
+    "filterMatrix": "no filter 2 | tag=alpha 1 | tag=ALPHA 1 | tag=beta 1 | tag=gamma 0 | tag=ta 0 (exact, not substring) | statusId=2 1 | statusId=1 1 | q=nguy 1 | tag=alpha&statusId=2 1 | tag=alpha&statusId=1 0 | projectId=x 2 (retired param silently ignored) - all 12 as expected",
+    "hookAudit": "PASS - 27 element ids in index.html, 18 unique getElementById targets in app.js all resolve, 3 nav data-targets each have a matching view section, zero orphaned project hooks (filter-project, task-project, project-list, view-projects, delproject, projectId, PROJECTS, loadProjects, renderProjects, populateFilterProjectSelect, projectName all absent), and table columns agree: th=8, td=8, colspan=8 in both files.",
+    "ui": "GET / 200, /index.html 200, /monitor-management/index.html 200, /task-management/index.html 200, /task-management/app.js 200",
+    "websocket": "ws/metrics delivers a 10-key frame (cpu, memory, swap, storage, network, system, processes, docker, commandsCount, timestamp); ws/terminal echoes input over the PTY when opened with ?target=host",
+    "monitorRegression": "GET /api/commands 200, GET /api/docker/containers 200 - the other module is unaffected",
+    "staticCaching": "The server sends Cache-Control: public, max-age=0 with ETag/Last-Modified for app.js, so browsers revalidate on every load. This is why a stale cached app.js still sending projectId is a low risk."
+  },
+  "dataIntegrity": {
+    "tasksBefore": 1,
+    "tasksAfter": 1,
+    "tasksLost": 0,
+    "originalRecordIntact": "task_bjxs8qk retained its id, subject ('Nguyen Coding' with diacritics), description, link, typeId 1, statusId 1, priorityId 3, tags [] and both timestamps.",
+    "lazyMigration": "projectId was present on disk before the change and is absent afterwards, purged by the first natural write - data/tasks.json was never hand-edited.",
+    "taskProjectsFile": "deleted; data/task-projects.json.bak retained (contains []) as the one-shot rollback artifact",
+    "taskMetaFile": "never edited - it contained no 'projects' key before or after",
+    "metaCollections": "unchanged baseline: types 5, statuses 3, priorities 4",
+    "atomicWrites": "no .tmp residue in data/ after the full test cycle; every data JSON file parses"
+  },
+  "observations": [
+    {
+      "item": "Transient 500 ENOENT on rename during concurrent writes",
+      "severity": "none - pre-existing, documented",
+      "detail": "Three write requests fired in parallel by my own test harness produced one 'ENOENT: rename .../tasks.json.tmp' 500. This is exactly the no-locking race the module spec already documents at 7.5 (writeJsonAtomic shares one .tmp filename; the winning writer renames it away first). It reproduced only under parallel curls and vanished entirely when the same calls were run serially, so it is a harness artifact and not a regression from this change. No file was left corrupted."
+    },
+    {
+      "item": ".meta-dot and .meta-name CSS classes are now unused",
+      "severity": "cosmetic",
+      "detail": "renderProjects() was their only consumer. They were deliberately retained rather than deleted: removing two rules is pure tidying, they are generic row utilities, and minimal diff was an explicit constraint. Documented here so the dead CSS is not mistaken for an oversight."
+    }
+  ],
+  "outOfScopeFollowUps": [
+    "docs/summary.md still describes the task module as having projects, lists data/task-projects.json, and documents GET /api/tasks/projects. Not edited because the task constrained scope to an explicit file list.",
+    "docs/ARCHITECTURE.md may carry the same stale project references.",
+    "docs/BOOTSTRAP.md line 147 ('Task tracking: projects, meta, task items') is now stale, but BOOTSTRAP.md is declared IMMUTABLE by its own header and section 6 (it is the prompt-cache anchor), so it must NOT be edited. Accepted drift.",
+    "Rule 4 in docs/RULES.md names app.js as a whole-file-regeneration target; app.js currently contains zero template literals, so the rule's example list could be narrowed. Docs-only, deferred."
+  ],
+  "status": "PASSED",
+  "errors": []
+}

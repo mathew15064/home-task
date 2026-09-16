@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Portal</title>
+  <style>
+    :root {
+      /* ===== Legacy names — aliased to the glass tokens below =====
+         Preserved so any pre-existing var() reference keeps resolving. */
+      --bg-primary: var(--bg-canvas);
+      --bg-secondary: var(--bg-glass-1);
+      --bg-tertiary: var(--bg-glass-2);
+      --border-color: var(--border-glass);
+      --text-secondary: #b8bcc4;
+      --accent-color: var(--accent-cyan);
+      --accent-hover: var(--accent-teal);
+      --card-bg: var(--bg-glass-1);
+
+      /* ===== Background & glass surfaces ===== */
+      --bg-canvas: #0b0d12;
+      --bg-canvas-2: #12151c;
+      --bg-glass-1: rgba(255, 255, 255, 0.05);
+      --bg-glass-2: rgba(255, 255, 255, 0.03);
+      --bg-glass-3: rgba(255, 255, 255, 0.08);
+      --bg-glass-dark: rgba(10, 12, 18, 0.55);
+      --border-glass: rgba(255, 255, 255, 0.10);
+      --border-glass-strong: rgba(255, 255, 255, 0.18);
+
+      /* ===== Shadows, blur, radius ===== */
+      --shadow-glass: 0 1px 1px rgba(0, 0, 0, 0.20), 0 4px 12px rgba(0, 0, 0, 0.28), 0 16px 40px rgba(0, 0, 0, 0.36);
+      --shadow-glow-cyan: 0 0 0 1px rgba(77, 184, 255, 0.28), 0 0 16px rgba(77, 184, 255, 0.18);
+      --shadow-glow-teal: 0 0 0 1px rgba(0, 206, 185, 0.28), 0 0 16px rgba(0, 206, 185, 0.18);
+      --blur-panel: 14px;
+      --blur-modal: 20px;
+      --blur-sm: 8px;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+
+      /* ===== Accents — translucent glow, not solid blocks ===== */
+      --accent-cyan: #4db8ff;
+      --accent-teal: #00ceb9;
+      --accent-cyan-soft: rgba(77, 184, 255, 0.14);
+      --accent-teal-soft: rgba(0, 206, 185, 0.14);
+      --accent-cyan-line: rgba(77, 184, 255, 0.45);
+      --accent-teal-line: rgba(0, 206, 185, 0.45);
+      --accent-cyan-text: #8fd3ff;
+
+      /* ===== Text, tracks, semantic ===== */
+      --text-primary: #e8eaed;
+      --text-muted: #8b9098;
+      --text-dim: #6b7078;
+      --track: rgba(255, 255, 255, 0.08);
+      --ok: #2ecc71;
+      --warn: #e0b341;
+      --danger: #f43f5e;
+      --ok-soft: rgba(46, 204, 113, 0.15);
+      --warn-soft: rgba(224, 179, 65, 0.15);
+      --danger-soft: rgba(244, 63, 94, 0.15);
+      --chart-grid: rgba(255, 255, 255, 0.07);
+      --chart-tick: #9aa0a8;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* ===== Mesh gradient blobs ===== */
+      --mesh-1: rgba(77, 184, 255, 0.07);
+      --mesh-2: rgba(0, 206, 185, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(60rem 40rem at 15% -10%, var(--mesh-1), transparent 60%),
+        radial-gradient(50rem 35rem at 110% 20%, var(--mesh-2), transparent 55%),
+        linear-gradient(160deg, var(--bg-canvas), var(--bg-canvas-2));
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Top Navbar */
+    .navbar {
+      background-color: var(--bg-glass-2);
+      border-bottom: 1px solid var(--border-glass);
+      backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+    }
+
+    .navbar .logo {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--accent-color);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .navbar .logo span {
+      color: var(--accent-hover);
+    }
+
+    .navbar .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .navbar .nav-item {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .navbar .nav-item:hover {
+      color: var(--text-primary);
+    }
+
+    /* Main Content */
+    .main-content {
+      padding: 80px 20px 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* App Card / Launchpad Card */
+    .app-card {
+      background-color: var(--bg-glass-1);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-glass);
+      backdrop-filter: blur(var(--blur-modal)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(140%);
+      padding: 2rem 3rem;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      transform: translateY(20px);
+      transition: transform 0.3s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .app-card h2 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 1.5rem;
+      color: var(--text-primary);
+    }
+
+    /* App Items - horizontal flex row */
+    .app-items {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      background-color: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(var(--blur-sm)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-sm)) saturate(140%);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--text-primary);
+      text-decoration: none;
+      width: auto;
+    }
+
+    .app-item .icon {
+      font-size: 1.75rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .app-item .label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .app-item:hover {
+      background-color: var(--bg-glass-3);
+      border-color: var(--accent-cyan-line);
+      box-shadow: var(--shadow-glow-cyan);
+    }
+
+    .app-item:hover .label {
+      color: var(--accent-cyan-text);
+    }
+
+    /* Fallback for browsers without backdrop-filter: solid glass-coloured panels */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :root {
+        --bg-glass-1: rgba(18, 21, 28, 0.92);
+        --bg-glass-2: rgba(18, 21, 28, 0.90);
+        --bg-glass-3: rgba(30, 34, 44, 0.95);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <nav class="navbar">
+    <div class="logo">
+      <span>App Portal</span>
+    </div>
+    <div class="nav-right">
+      <div class="nav-item">Notifications</div>
+      <div class="nav-item">Profile</div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="app-card">
+      <h2>Select an Application</h2>
+
+      <div class="app-items">
+        <a href="/monitor-management/index.html">
+          <div class="app-item">
+            <span class="icon">🖥️</span>
+            <span class="label">System Monitor</span>
+          </div>
+        </a>
+
+        <a href="/task-management/index.html">
+          <div class="app-item">
+            <span class="icon">📋</span>
+            <span class="label">Task Management</span>
+          </div>
+        </a>
+
+        <a href="#">
+          <div class="app-item">
+            <span class="icon">🏢</span>
+            <span class="label">Organization</span>
+          </div>
+        </a>
+
+        <a href="#">
+          <div class="app-item">
+            <span class="icon">⚙️</span>
+            <span class="label">Settings</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

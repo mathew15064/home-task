@@ -1,0 +1,128 @@
+{
+  "sessionId": "20260916-2100-glass-s1-portal",
+  "date": "2026-09-16",
+  "type": "Refactor",
+  "module": "public/ (App Portal)",
+  "mode": "Act",
+  "planSource": "docs/plans/glassmorphism-ops-plan.md",
+  "subSession": "S1 of 4 (portal only, per plan section 5)",
+  "scope": "public/index.html ONLY. No other file in the repo was modified.",
+  "summary": "Restyled the App Portal to the Glassmorphism Ops design language: 48-token :root system with legacy aliases, gradient mesh canvas, frosted navbar/card/tiles, accent glow hover, and a @supports fallback.",
+  "diff": {
+    "file": "public/index.html",
+    "linesBefore": 210,
+    "linesAfter": 281,
+    "netAdded": 71,
+    "styleBlockBefore": "L7-L157",
+    "styleBlockAfter": "L7-L229",
+    "domUnchanged": true
+  },
+  "results": [
+    {
+      "item": "Token system installed",
+      "status": "pass",
+      "evidence": "48 token definitions present in :root (39 new + 8 legacy aliases + 1 preserved --text-secondary). All 9 original token names retained so pre-existing var() references keep resolving."
+    },
+    {
+      "item": "Legacy alias integrity",
+      "status": "pass",
+      "evidence": "--bg-primary, --bg-secondary, --bg-tertiary, --border-color, --accent-color, --accent-hover, --card-bg aliased to glass tokens. --text-primary and --text-secondary kept as literal values."
+    },
+    {
+      "item": "No circular CSS variable references",
+      "status": "pass",
+      "evidence": "Automated check found 0 circular definitions. One was introduced during editing (--text-secondary resolving to itself) and was caught and fixed before verification."
+    },
+    {
+      "item": "No unresolved var() references",
+      "status": "pass",
+      "evidence": "23 distinct tokens referenced; all resolve against the 48 defined. UNRESOLVED: none."
+    },
+    {
+      "item": "Zero hardcoded colours remain",
+      "status": "pass",
+      "evidence": "Grep for hex/rgba outside the :root token block returned zero matches. The one hardcoded hover value (#2d2d30) was replaced with var(--bg-glass-3)."
+    },
+    {
+      "item": "Frosted glass applied to all three surfaces",
+      "status": "pass",
+      "evidence": "backdrop-filter confirmed on .navbar, .app-card, and .app-item; -webkit- prefix present 3 times."
+    },
+    {
+      "item": "Gradient mesh canvas",
+      "status": "pass",
+      "evidence": "body carries two radial-gradient mesh blobs plus a 160deg linear gradient, background-attachment: fixed."
+    },
+    {
+      "item": "Accent rendered as translucent glow",
+      "status": "pass",
+      "evidence": ".app-item:hover uses --border-glass... uses --accent-cyan-line border + --shadow-glow-cyan, and label shifts to --accent-cyan-text. No solid accent fill anywhere."
+    },
+    {
+      "item": "@supports fallback for no-backdrop-filter browsers",
+      "status": "pass",
+      "evidence": "@supports not ((backdrop-filter...) or (-webkit-backdrop-filter...)) block overrides --bg-glass-1/2/3 with near-opaque rgba values."
+    },
+    {
+      "item": "CSS syntax integrity",
+      "status": "pass",
+      "evidence": "Brace balance in the style block: 21 open / 21 close. Balanced."
+    },
+    {
+      "item": "DOM structure preserved",
+      "status": "pass",
+      "evidence": "Class inventory before and after identical: app-card x1, app-item x4, app-items x1, icon x4, label x4, logo x1, main-content x1, nav-item x2, nav-right x1, navbar x1. No class renamed, no element added or removed."
+    },
+    {
+      "item": "JS logic untouched",
+      "status": "pass",
+      "evidence": "The portal contains no <script> block and zero JS hooks (confirmed in the plan audit). No JS was added or modified."
+    },
+    {
+      "item": "RETEST - server boots and pages serve",
+      "status": "pass",
+      "evidence": "/ 200, /monitor-management/index.html 200, /task-management/index.html 200, /monitor-management/terminal.html 200"
+    },
+    {
+      "item": "RETEST - portal serves glass CSS",
+      "status": "pass",
+      "evidence": "curl of / returned 8 occurrences of 'backdrop-filter', confirming the new CSS is being served."
+    },
+    {
+      "item": "RETEST - monitor REST endpoints",
+      "status": "pass",
+      "evidence": "GET /api/commands 200, GET /api/docker/containers 200"
+    },
+    {
+      "item": "RETEST - WebSocket /ws/metrics",
+      "status": "pass",
+      "evidence": "Frame received with 10 keys."
+    },
+    {
+      "item": "RETEST - WebSocket /ws/terminal",
+      "status": "pass",
+      "evidence": "PTY accepted input and echoed 'CSS_OK' over ?target=host."
+    },
+    {
+      "item": "RETEST - task API",
+      "status": "not_applicable_pre_existing",
+      "evidence": "GET /api/tasks/items returns 500. This is the pre-existing path-resolution defect documented in session 20260916-1900 (src/data vs data) and is unrelated to any CSS change. Not introduced here."
+    },
+    {
+      "item": "Scope containment",
+      "status": "pass",
+      "evidence": "find -newermt confirms exactly one file modified: public/index.html. No other portal-adjacent page, no src file, no server.js."
+    },
+    {
+      "item": "Plan defaults applied",
+      "status": "pass",
+      "evidence": "Per user decision, plan section 7 recommendations were applied as defaults: accent #4db8ff adopted, noise layer deferred, no allowTransparency needed (no terminal on this page), badges not applicable (task board only)."
+    }
+  ],
+  "totals": {
+    "pass": 19,
+    "fail": 0,
+    "not_applicable": 1
+  },
+  "notes": "S1 complete. S2 (task board), S3 (terminal), and S4 (monitor dashboard) remain per plan section 5. The monitor page still has 162 hardcoded hex values and untouched Chart.js/Xterm config."
+}

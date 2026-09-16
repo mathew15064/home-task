@@ -1,0 +1,73 @@
+{
+  "sessionId": "20260916-2500-task-mgmt-v1-plan",
+  "date": "2026-09-16",
+  "type": "Docs",
+  "module": "task-management",
+  "mode": "Plan",
+  "planOnly": true,
+  "scope": "Plan for the task-management v1 refactor (Redmine-inspired, simplified for personal use). NO code written.",
+  "deliverable": "docs/plans/task-management-v1-plan.md (513 lines, 9 sections)",
+  "constraintsHonored": [
+    "No JS written",
+    "No HTML written",
+    "No CSS written",
+    "No JSON data file edited",
+    "No file or endpoint renamed",
+    "No new source file created",
+    "Only the plan document was authored"
+  ],
+  "auditFindings": [
+    {
+      "item": "Endpoint inventory",
+      "status": "pass",
+      "evidence": "6 endpoints live in routes.js (GET meta/projects/items, POST items, PUT items/:id, DELETE items/:id). The dead controller implements 8 richer endpoints that nothing can reach, including a projectId filter and a link field."
+    },
+    {
+      "item": "DOM hook inventory",
+      "status": "pass",
+      "evidence": "11 hooks enumerated with line numbers: .nav-item, .view-section, item.dataset.target, top-title, task-modal, btn-open-modal, btn-close-modal, btn-cancel-modal, task-tbody, plus .badge and .action-btn generated inside JS template strings."
+    },
+    {
+      "item": "Data file state",
+      "status": "pass",
+      "evidence": "data/tasks.json is [] and data/task-projects.json is []. data/task-meta.json holds 7 records (2 trackers, 2 priorities, 3 statuses). The task store is completely empty."
+    },
+    {
+      "item": "CRITICAL - dead service hardcoded path",
+      "status": "pass",
+      "evidence": "services/task.service.js line 4 sets DATA_DIR = '/home/temp/test_opencode/data' - a leftover from another machine that does not exist here. Reviving the service verbatim would send every read and write to a nonexistent directory. This is why the service must be rewritten rather than resurrected."
+    },
+    {
+      "item": "Dead pair internal inconsistency",
+      "status": "pass",
+      "evidence": "The dead controller matches ids with strict === while the live routes use loose ==. A Date.now() integer id created by the live route would never match a string :id under strict comparison, so the dead controller would appear to lose every task the live route created."
+    },
+    {
+      "item": "Pre-existing defects enumerated",
+      "status": "pass",
+      "evidence": "8 defects catalogued: Date.now() id collision, no updatedAt on update, no validation, no try/catch (unhandled rejections), non-atomic writes, no projectId filter exposed, tags CSV-vs-array inconsistency, and a link field referenced by dead code but absent from UI and live route."
+    },
+    {
+      "item": "UI gap discovered",
+      "status": "pass",
+      "evidence": "The table renders a Due Date column but the modal has no due-date input, so that column can never be filled. Also, app.js prints raw ids inside badges (task.trackerId renders as '2') instead of resolving them to names and colours."
+    }
+  ],
+  "planSections": [
+    { "section": "1. Audit", "status": "pass", "evidence": "File inventory, 6 live + 8 dead endpoints, 11 DOM hooks, the hardcoded-path finding, 8 defects, and the empty-store discovery." },
+    { "section": "2. Data model", "status": "pass", "evidence": "JSON shape proposed for all three files with per-field type/required/default, plus a keep-rename-add-drop table and a 10-row validation contract." },
+    { "section": "3. API surface", "status": "pass", "evidence": "10 endpoints: none dropped, 4 added. Request/response shapes, a uniform {error} contract, and a documented strict-id decision justified by the empty store." },
+    { "section": "4. File layout", "status": "pass", "evidence": "routes.js ~45 lines, controllers/task.controller.js ~180, services/task.service.js ~120, validators/task.validator.js ~90. Responsibility stated per file plus the rationale for a separate validators file." },
+    { "section": "5. Migration", "status": "pass", "evidence": "Lazy normalization on read with a one-shot .bak backup, idempotent, additive-only, never deleting a renamed key in the same release. Rollback table covers three failure modes. Three alternatives explicitly rejected." },
+    { "section": "6. UI", "status": "pass", "evidence": "Form gains Link, Due date and Description; 8 columns; server-side filters; empty state; badge name resolution; new UI uses existing S2 tokens only with no :root changes; 11-hook preservation contract." },
+    { "section": "7. Sub-session split", "status": "pass", "evidence": "Four sub-sessions proposed but revised to THREE Act sessions because T1 alone would leave routes.js calling removed helpers, creating a broken window. Recommendation: backend (T1+T2), frontend (T3), docs+retest (T4)." },
+    { "section": "8. Risks", "status": "pass", "evidence": "8 risks rated: data corruption LOW, DOM hooks MEDIUM, API path regression HIGH-if-careless, strict id MEDIUM, non-atomic writes MEDIUM, concurrency LOW, scope creep MEDIUM, meta mutation LOW. Each with a mitigation." },
+    { "section": "9. Open questions", "status": "pass", "evidence": "6 decisions surfaced for the Act phase, incl. the trackerId-to-typeId rename, PATCH support, atomic writes, and confirming the 3-session split." }
+  ],
+  "planModeCompliance": {
+    "status": "pass",
+    "evidence": "stat on all 9 in-scope files (routes.js, controller, service, 3 data files, module spec, app.js, index.html) confirms every mtime predates this session. No code, data, or spec file was modified."
+  },
+  "totals": { "pass": 17, "fail": 0 },
+  "notes": "The single most important discovery is that data/tasks.json and data/task-projects.json are empty, which makes the schema change and the STRICT id migration effectively risk-free. The second is that the dead service contains a hardcoded path from another machine, so it must be rewritten rather than revived verbatim."
+}

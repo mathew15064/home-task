@@ -1,0 +1,20 @@
+{
+  "types": [
+    "Task",
+    "Bug",
+    "Feature",
+    "Note",
+    "Idea"
+  ],
+  "statuses": [
+    "To Do",
+    "Doing",
+    "Done"
+  ],
+  "priorities": [
+    "Low",
+    "Normal",
+    "High",
+    "Urgent"
+  ]
+}

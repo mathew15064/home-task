@@ -1,0 +1,7 @@
+{
+  "sessionId": "YYYYMMDD-HHMM-slug",
+  "timestamp": "",
+  "modulesTested": ["API", "WebSocket", "Docker", "UI"],
+  "status": "PASSED | FAILED",
+  "errors": []
+}

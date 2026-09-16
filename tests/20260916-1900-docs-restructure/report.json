@@ -1,0 +1,105 @@
+{
+  "sessionId": "20260916-1900-docs-restructure",
+  "date": "2026-09-16",
+  "type": "Docs",
+  "module": "docs (cross-module)",
+  "scope": "Documentation layer restructuring for DeepSeek prompt-cache optimization",
+  "summary": "Restructured the entire documentation layer: immutable prefix isolation, BOOTSTRAP.md entry point, numeric-prefix proposal (not applied), task-management spec resync, CHANGELOG ordering fix, PROMPT.md template.",
+  "results": [
+    {
+      "item": "TASK 1 - summary.md metadata relocated to Appendix",
+      "status": "pass",
+      "evidence": "First 30 lines scanned with regex for timestamps/versions/session IDs -> zero matches. 'Appendix — Metadata' section present at EOF."
+    },
+    {
+      "item": "TASK 2 - docs/BOOTSTRAP.md created (immutable prefix)",
+      "status": "pass",
+      "evidence": "File created, 175 lines, 7 sections, 4 fences (2 balanced pairs). Whole-file scan found no real timestamps/versions/session IDs; only <SESSION_ID> literal placeholders and the rule text naming forbidden patterns."
+    },
+    {
+      "item": "TASK 3 - numeric-prefix renaming proposal",
+      "status": "reported_not_applied",
+      "evidence": "Zero references in executable source (*.js,*.json,*.html,*.sh). No CI/workflow/config files exist. 11 doc files contain cross-references, incl. 5 immutable historical session logs. Stopped and reported per rule 3.4; awaiting user confirmation."
+    },
+    {
+      "item": "TASK 4 - task-management.md resynced to source",
+      "status": "pass",
+      "evidence": "Spec lists 6 endpoints; routes.js declares 6 endpoints; programmatic comparison shows exact 1:1 match. Aspirational cron/queue scope preserved in section 4 'Future — not yet implemented'."
+    },
+    {
+      "item": "TASK 5 - dead code / orphan report (no deletion)",
+      "status": "pass",
+      "evidence": "grep for 'task.controller' across all *.js returned zero results. task.service.js referenced only by the unreachable controller. public/terminal.html root copy referenced by no page. Nothing deleted."
+    },
+    {
+      "item": "TASK 6 - CHANGELOG ordering normalized",
+      "status": "pass",
+      "evidence": "Single '# Project Changelog' title (count=1). 10 unique entry IDs, zero duplicates. Order strictly descending: 1800,1730,1700,1630,1600,1400,1330,1315,1200,1.0.0."
+    },
+    {
+      "item": "TASK 7 - docs/PROMPT.md created (3-layer template)",
+      "status": "pass",
+      "evidence": "File created with Layer 1 (immutable prefix), Layer 2 (context paths), Layer 3 (session metadata + task at bottom). Placeholders <SESSION_ID>, <MODULE_NAME>, <TASK_DESCRIPTION> defined with worked example."
+    },
+    {
+      "item": "VERIFY - server boots",
+      "status": "pass",
+      "evidence": "Existing process pid=10129 listening on :3005; GET / returned HTTP 200. Docs-only change, no source modified."
+    },
+    {
+      "item": "VERIFY - UI pages served",
+      "status": "pass",
+      "evidence": "/ 200, /monitor-management/index.html 200, /task-management/index.html 200, /terminal.html 200, /monitor-management/terminal.html 200"
+    },
+    {
+      "item": "VERIFY - GET /api/commands",
+      "status": "pass",
+      "evidence": "HTTP 200, returned JSON array of saved quick commands"
+    },
+    {
+      "item": "VERIFY - Commands CRUD round-trip",
+      "status": "pass",
+      "evidence": "CREATE id=cmd_94xi75t, UPDATE returned modified record, RUN returned {success:true,stdout:'hello_verify',exitCode:0,durationMs:1}, DELETE returned {success:true}"
+    },
+    {
+      "item": "VERIFY - GET /api/docker/containers",
+      "status": "pass",
+      "evidence": "HTTP 200, 14 containers returned with live stats enrichment"
+    },
+    {
+      "item": "VERIFY - GET /api/docker/logs/:id",
+      "status": "pass",
+      "evidence": "HTTP 200, returned redis container log tail"
+    },
+    {
+      "item": "VERIFY - POST /api/docker/action (error guard)",
+      "status": "pass",
+      "evidence": "HTTP 500 with JSON error for nonexistent container, as designed"
+    },
+    {
+      "item": "VERIFY - WebSocket /ws/metrics",
+      "status": "pass",
+      "evidence": "Frame received within timeout; keys: cpu,memory,swap,storage,network,system,processes,docker,commandsCount,timestamp"
+    },
+    {
+      "item": "VERIFY - WebSocket /ws/terminal",
+      "status": "pass",
+      "evidence": "PTY accepted input and echoed 'WS_OK' back over ?target=host"
+    },
+    {
+      "item": "VERIFY - Task API (all 6 endpoints)",
+      "status": "fail",
+      "severity": "pre-existing defect, NOT caused by this session",
+      "evidence": "GET /api/tasks/meta, /projects, /items and POST /items all return HTTP 500. Root cause: src/modules/task-management/routes.js resolves paths via path.join(__dirname,'../../data',file) from __dirname=src/modules/task-management, yielding src/data/ which does not exist. Real data lives at ./data (three levels up). data/tasks.json remained [] and no src/data dir was created.",
+      "recommendedFix": "Change '../../data' to '../../../data' on routes.js lines 6-7.",
+      "fixApplied": false,
+      "reasonNotApplied": "Out of scope for a documentation-restructuring session; requires user decision per minimal-diff and scope discipline."
+    }
+  ],
+  "totals": {
+    "pass": 14,
+    "fail": 1,
+    "reported": 1
+  },
+  "notes": "The single failure is a pre-existing source defect discovered during verification. All monitor-management surfaces pass. No source files were modified in this session."
+}

@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager - Overview & Quick Commands</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Xterm.js CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+  <style>
+    /* ===== Design tokens — Glassmorphism Ops ===== */
+    :root {
+      /* Background & glass surfaces */
+      --bg-canvas: #0b0d12;
+      --bg-canvas-2: #12151c;
+      --bg-glass-1: rgba(255, 255, 255, 0.05);
+      --bg-glass-2: rgba(255, 255, 255, 0.03);
+      --bg-glass-3: rgba(255, 255, 255, 0.08);
+      --bg-glass-dark: rgba(10, 12, 18, 0.55);
+      --border-glass: rgba(255, 255, 255, 0.10);
+      --border-glass-strong: rgba(255, 255, 255, 0.18);
+
+      /* Shadows, blur, radius */
+      --shadow-glass: 0 1px 1px rgba(0, 0, 0, 0.20), 0 4px 12px rgba(0, 0, 0, 0.28), 0 16px 40px rgba(0, 0, 0, 0.36);
+      --shadow-glow-cyan: 0 0 0 1px rgba(77, 184, 255, 0.28), 0 0 16px rgba(77, 184, 255, 0.18);
+      --shadow-glow-teal: 0 0 0 1px rgba(0, 206, 185, 0.28), 0 0 16px rgba(0, 206, 185, 0.18);
+      --blur-panel: 12px;
+      --blur-modal: 20px;
+      --blur-sm: 8px;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+
+      /* Accents — translucent glow, not solid blocks */
+      --accent-cyan: #4db8ff;
+      --accent-teal: #00ceb9;
+      --accent-cyan-soft: rgba(77, 184, 255, 0.14);
+      --accent-teal-soft: rgba(0, 206, 185, 0.14);
+      --accent-cyan-line: rgba(77, 184, 255, 0.45);
+      --accent-teal-line: rgba(0, 206, 185, 0.45);
+      --accent-cyan-text: #8fd3ff;
+
+      /* Text, tracks, semantic */
+      --text-primary: #e8eaed;
+      --text-secondary: #b8bcc4;
+      --text-muted: #8b9098;
+      --text-dim: #6b7078;
+      --track: rgba(255, 255, 255, 0.08);
+      --ok: #2ecc71;
+      --warn: #e0b341;
+      --danger: #f43f5e;
+      --ok-soft: rgba(46, 204, 113, 0.15);
+      --warn-soft: rgba(224, 179, 65, 0.15);
+      --danger-soft: rgba(244, 63, 94, 0.15);
+      --chart-grid: rgba(255, 255, 255, 0.07);
+      --chart-tick: #9aa0a8;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* Mesh gradient blobs */
+      --mesh-1: rgba(77, 184, 255, 0.07);
+      --mesh-2: rgba(0, 206, 185, 0.05);
+
+      /* Legacy aliases — keep pre-existing references resolving */
+      --bg-primary: var(--bg-canvas);
+      --bg-secondary: var(--bg-glass-1);
+      --bg-tertiary: var(--bg-glass-2);
+      --border-color: var(--border-glass);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(60rem 40rem at 15% -10%, var(--mesh-1), transparent 60%),
+        radial-gradient(50rem 35rem at 110% 20%, var(--mesh-2), transparent 55%),
+        linear-gradient(160deg, var(--bg-canvas), var(--bg-canvas-2));
+      background-attachment: fixed;
+      color: var(--text-secondary);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    header {
+      background-color: var(--bg-glass-1);
+      border-bottom: 1px solid var(--border-glass);
+      backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1001;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .title { font-size: 14px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+    .status-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+    .status-online { background-color: rgba(16, 124, 65, 0.2); color: #4ec9b0; border: 1px solid #107c41; }
+    .status-offline { background-color: rgba(244, 63, 94, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+    .hamburger-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 18px;
+      cursor: pointer;
+      display: none;
+      padding: 4px 8px;
+      border-radius: 3px;
+    }
+    .hamburger-btn:hover { background: var(--bg-glass-3); }
+
+    .main-grid {
+      flex: 1 1 auto;
+      display: flex;
+      width: 100vw;
+      height: calc(100vh - 45px);
+      overflow: hidden;
+      position: relative;
+    }
+
+    aside {
+      background-color: var(--bg-glass-1);
+      border-right: 1px solid var(--border-glass);
+      backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      width: 240px;
+      flex-shrink: 0;
+      z-index: 1000;
+    }
+
+    /* Backdrop Overlay for mobile drawer */
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(var(--blur-sm));
+      -webkit-backdrop-filter: blur(var(--blur-sm));
+      z-index: 999;
+      display: none;
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    .nav-item {
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-left: 3px solid transparent;
+      transition: background 0.2s;
+    }
+    .nav-item:hover { background-color: var(--bg-glass-2); }
+    .nav-item.active { background-color: var(--accent-cyan-soft); border-left-color: var(--accent-cyan); }
+    .nav-label { font-weight: 600; color: var(--text-primary); display: flex; justify-content: space-between; }
+    .nav-sub { font-size: 11px; color: var(--accent-cyan-text); }
+
+    .views-container {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      position: relative;
+      background-color: transparent;
+      overflow-y: auto;
+      height: 100%;
+      padding: 1.5rem;
+    }
+    .tab-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tab-view.active {
+      display: flex;
+    }
+
+    /* Overview Grid Layout */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, minmax(280px, 1fr));
+      gap: 16px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card {
+      background-color: var(--bg-glass-1);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-glass);
+      backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(140%);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      position: relative;
+      width: 100%;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 1rem;
+      width: 100%;
+    }
+    .card-title { font-weight: 600; font-size: 13px; color: var(--text-primary); }
+    .card-value { font-size: 20px; font-weight: 600; color: var(--accent-teal); text-align: right; }
+    .card-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Chart panels keep a dark, effectively opaque backing so Chart.js grid
+       lines and ticks retain contrast against the glass canvas (Q2 ruling). */
+    .chart-container {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      min-height: 150px;
+      background: var(--bg-glass-dark);
+      border-radius: var(--radius-md);
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+      width: 100%;
+    }
+    .spec-box {
+      background-color: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+    }
+    .spec-label { font-size: 11px; color: var(--text-muted); }
+    .spec-val { font-size: 12px; color: var(--text-primary); font-weight: 500; margin-top: 2px; }
+
+    .cores-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      width: 100%;
+    }
+    .core-box {
+      background: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+    }
+    .core-bar-bg { width: 100%; background: var(--track); height: 5px; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+    .core-bar-fill { height: 100%; background: #107c41; width: 0%; transition: width 0.3s; }
+
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      background: var(--bg-glass-2);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      text-align: left;
+      min-width: 600px;
+    }
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-glass);
+    }
+    th { color: var(--text-muted); font-weight: 600; background: var(--bg-glass-3); position: sticky; top: 0; z-index: 10; cursor: pointer; user-select: none; }
+    th:hover { color: var(--text-primary); background: var(--bg-glass-3); }
+    td { color: var(--text-secondary); }
+    tr:hover td { background: var(--bg-glass-2); }
+
+    /* Specific column width sizing for Commands Table */
+    .cmd-table th:nth-child(1), .cmd-table td:nth-child(1) { width: 20%; min-width: 140px; }
+    .cmd-table th:nth-child(2), .cmd-table td:nth-child(2) { width: 45%; word-break: break-all; }
+    .cmd-table th:nth-child(3), .cmd-table td:nth-child(3) { width: 20%; }
+    .cmd-table th:nth-child(4), .cmd-table td:nth-child(4) { width: 15%; min-width: 120px; white-space: nowrap; text-align: right; }
+
+    /* Htop Visual Meter Bars */
+    .htop-meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .htop-bar-bg {
+      flex: 1;
+      background: var(--track);
+      height: 6px;
+      border-radius: 3px;
+      overflow: hidden;
+      min-width: 60px;
+    }
+    .htop-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 3px;
+    }
+    .fill-green { background: #107c41; }
+    .fill-amber { background: #cca700; }
+    .fill-red { background: var(--danger); }
+
+    /* Docker Explorer & Toolbar */
+    .docker-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .filter-pills { display: flex; gap: 4px; }
+    .pill {
+      background: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.2s;
+    }
+    .pill.active { background: var(--accent-cyan-soft); color: var(--accent-cyan-text); border-color: var(--accent-cyan-line); box-shadow: var(--shadow-glow-cyan); }
+
+    .search-box {
+      background: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 4px 10px;
+      border-radius: 3px;
+      font-size: 11px;
+      outline: none;
+      width: 200px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-box:focus { border-color: var(--accent-cyan-line); box-shadow: var(--shadow-glow-cyan); }
+
+    .status-dot {
+      height: 8px;
+      width: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .dot-running { background-color: #107c41; box-shadow: 0 0 4px #107c41; }
+    .dot-paused { background-color: #cca700; box-shadow: 0 0 4px #cca700; }
+    .dot-stopped { background-color: var(--danger); box-shadow: 0 0 4px var(--danger); }
+
+    .btn-action {
+      background: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      padding: 3px 8px;
+      border-radius: 2px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: background 0.2s;
+    }
+    .btn-action:hover { background: var(--accent-cyan-soft); color: var(--accent-cyan-text); border-color: var(--accent-cyan-line); }
+    .btn-danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+
+    /* Dropdown Menus for Actions */
+    .dropdown-content {
+      display: none;
+      position: fixed;
+      background-color: var(--bg-glass-3);
+      backdrop-filter: blur(var(--blur-modal)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(140%);
+      min-width: 180px;
+      box-shadow: var(--shadow-glass);
+      z-index: 1000;
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 4px 0;
+    }
+    .dropdown-content a {
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      text-decoration: none;
+      display: block;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .dropdown-content a:hover { background-color: var(--bg-glass-2); color: var(--text-primary); }
+    .dropdown-content a.danger { color: var(--danger); }
+    .dropdown-content a.danger:hover { background-color: rgba(244, 63, 94, 0.2); }
+    .dropdown-content a.success { color: #4ec9b0; }
+    .dropdown-content a.success:hover { background-color: rgba(16, 124, 65, 0.2); }
+
+    /* Modal / Terminal / Generic Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(var(--blur-sm));
+      -webkit-backdrop-filter: blur(var(--blur-sm));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      display: none;
+    }
+    .modal {
+      background: var(--bg-glass-1);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(var(--blur-modal)) saturate(140%);
+      -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(140%);
+      width: 85%;
+      max-width: 1000px;
+      height: 80vh;
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-glass);
+    }
+    .modal-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .terminal-tabs-bar {
+      background: var(--bg-glass-2);
+      display: flex;
+      padding: 0 8px;
+      border-bottom: 1px solid var(--border-glass);
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .term-tab {
+      padding: 6px 12px;
+      font-size: 11px;
+      background: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      border-bottom: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      border-top-left-radius: 3px;
+      border-top-right-radius: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .term-tab.active { background: var(--bg-glass-dark); color: var(--text-primary); border-top-color: var(--accent-cyan); }
+    .term-tab .close-tab { font-size: 10px; padding: 0 4px; border-radius: 50%; }
+    .term-tab .close-tab:hover { background: var(--bg-glass-3); color: var(--danger); }
+
+    /* Terminal pane stays dark: Xterm paints its own opaque canvas, so a dark
+       backing avoids the "solid box inside a frosted panel" artifact (Q3 ruling). */
+    .modal-body {
+      flex: 1;
+      background: var(--bg-glass-dark);
+      padding: 12px;
+      overflow-y: auto;
+      position: relative;
+    }
+    .modal-footer {
+      padding: 8px 16px;
+      border-top: 1px solid var(--border-glass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    #terminal-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Form styling for Command Editor */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .form-input {
+      width: 100%;
+      background: var(--bg-glass-2);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 6px 10px;
+      border-radius: 3px;
+      font-size: 12px;
+      outline: none;
+    }
+    .form-input:focus { border-color: var(--accent-cyan-line); box-shadow: var(--shadow-glow-cyan); }
+
+    code.cmd-code {
+      background: var(--bg-glass-dark);
+      border: 1px solid var(--border-glass);
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #ce9178;
+      font-family: Consolas, monospace;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 4px;
+      margin-left: 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .copy-btn:hover { background: var(--bg-glass-3); color: var(--text-primary); }
+
+    /* Fallback for browsers without backdrop-filter */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :root {
+        --bg-glass-1: rgba(18, 21, 28, 0.92);
+        --bg-glass-2: rgba(18, 21, 28, 0.90);
+        --bg-glass-3: rgba(30, 34, 44, 0.95);
+      }
+    }
+
+    /* Responsive Drawer rules for width < 1024px */
+    @media (max-width: 1023.98px) {
+      .hamburger-btn { display: inline-block; }
+      aside {
+        position: fixed;
+        top: 0; left: 0; bottom: 0;
+        width: 260px;
+        z-index: 1000;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+      }
+      aside.open {
+        transform: translateX(0);
+      }
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <button class="hamburger-btn" onclick="toggleSidebarDrawer()">☰</button>
+      <div class="title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="#4db8ff"><path d="M1 3h14v10H1V3zm2 2v6h10V5H3z"/></svg>
+        Task Manager
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <button class="btn-action" style="background: var(--accent-cyan-soft); border-color: var(--accent-cyan-line); color: var(--accent-cyan-text);" onclick="openHostTerminalInModal()">🖥 Open Host Terminal</button>
+      <span id="connection-badge" class="status-badge status-offline">Connecting...</span>
+      <span id="header-time" style="font-size: 11px; color: var(--text-muted);">-</span>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebarDrawer()"></div>
+
+  <div class="main-grid">
+    <aside id="sidebar-aside">
+      <div class="nav-item active" onclick="switchTab('overview', this)">
+        <div class="nav-label"><span>Overview</span></div>
+        <div class="nav-sub">System Summary</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('cpu', this)">
+        <div class="nav-label"><span>CPU</span> <span id="nav-cpu">0%</span></div>
+        <div class="nav-sub" id="nav-cpu-sub">- Cores</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('memory', this)">
+        <div class="nav-label"><span>Memory</span> <span id="nav-mem">0%</span></div>
+        <div class="nav-sub" id="nav-mem-sub" style="display:flex; justify-content:space-between;"><span>RAM</span> <span id="nav-swap-sub" style="color:#a855f7;">Swap: 0%</span></div>
+      </div>
+      <div class="nav-item" onclick="switchTab('network', this)">
+        <div class="nav-label"><span>Network</span> <span id="nav-net">0 KB/s</span></div>
+        <div class="nav-sub" id="nav-net-sub">eth0 Active</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('processes', this)">
+        <div class="nav-label"><span>Processes</span> <span id="nav-procs">0</span></div>
+        <div class="nav-sub" id="nav-procs-sub">Active PIDs</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('docker', this)">
+        <div class="nav-label"><span>Docker</span> <span id="nav-docker">0 running</span></div>
+        <div class="nav-sub" id="nav-docker-sub">Containers</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('commands', this)">
+        <div class="nav-label"><span>Quick Commands</span> <span id="nav-cmds">0</span></div>
+        <div class="nav-sub">Scripts & Aliases</div>
+      </div>
+    </aside>
+
+    <div class="views-container">
+      
+      <!-- OVERVIEW TAB -->
+      <div id="tab-overview" class="tab-view active">
+        <div class="overview-grid">
+          
+          <!-- Overview CPU -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">CPU</div>
+                <div class="card-subtitle" id="ov-cpu-sub">-</div>
+              </div>
+              <div class="card-value" id="ov-cpu-val">0%</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="ovCpuChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Overview Memory -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Memory</div>
+                <div class="card-subtitle" id="ov-mem-sub">-</div>
+              </div>
+              <div class="card-value" id="ov-mem-val" style="color: #4db8ff;">0%</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="ovMemChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Overview Network -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Network (eth0)</div>
+                <div class="card-subtitle">Download / Upload</div>
+              </div>
+              <div class="card-value" id="ov-net-val" style="color: #ce9178;">0 KB/s</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="ovNetChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Overview Processes Summary -->
+          <div class="card" style="overflow: hidden;">
+            <div class="card-header" style="margin-bottom: 4px;">
+              <div class="card-title">Top Processes</div>
+              <div class="card-subtitle" id="ov-proc-count">0 active</div>
+            </div>
+            <div class="table-container" style="max-height: 180px;">
+              <table>
+                <thead>
+                  <tr><th>PID</th><th>USER</th><th>CPU%</th><th>COMMAND</th></tr>
+                </thead>
+                <tbody id="ov-process-table">
+                  <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- CPU TAB -->
+      <div id="tab-cpu" class="tab-view">
+        <div class="card" style="height: 380px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">CPU Utilization</div>
+              <div class="card-subtitle" id="cpu-subtitle">-</div>
+            </div>
+            <div>
+              <div class="card-value" id="cpu-val">0%</div>
+              <div class="card-subtitle" id="cpu-speed" style="text-align: right;">- GHz</div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="cpuChart"></canvas>
+          </div>
+          <div class="cores-grid" id="cores-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 8px;">CPU Performance Details</div>
+          <div class="specs-grid">
+            <div class="spec-box"><div class="spec-label">Architecture</div><div class="spec-val" id="spec-arch">-</div></div>
+            <div class="spec-box"><div class="spec-label">Logical Cores</div><div class="spec-val" id="spec-cores">-</div></div>
+            <div class="spec-box"><div class="spec-label">Load Average (1m, 5m, 15m)</div><div class="spec-val" id="spec-load">-</div></div>
+            <div class="spec-box"><div class="spec-label">System Uptime</div><div class="spec-val" id="spec-uptime">-</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEMORY TAB (RAM & Swap) -->
+      <div id="tab-memory" class="tab-view">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <!-- RAM Card -->
+          <div class="card" style="height: 280px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Physical Memory (RAM)</div>
+                <div class="card-subtitle" id="mem-subtitle">-</div>
+              </div>
+              <div>
+                <div class="card-value" id="mem-val" style="color: #4db8ff;">0%</div>
+                <div class="card-subtitle" id="mem-speed" style="text-align: right;">- GB used</div>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="memChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Swap Card -->
+          <div class="card" style="height: 280px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Swap Utilization</div>
+                <div class="card-subtitle" id="swap-subtitle">-</div>
+              </div>
+              <div>
+                <div class="card-value" id="swap-val" style="color: #a855f7;">0%</div>
+                <div class="card-subtitle" id="swap-speed" style="text-align: right;">- GB used</div>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="swapChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 8px;">Memory & Swap Composition</div>
+          <div class="specs-grid">
+            <div class="spec-box"><div class="spec-label">RAM (Used / Total)</div><div class="spec-val" id="mem-used-total">-</div></div>
+            <div class="spec-box"><div class="spec-label">RAM Available</div><div class="spec-val" id="mem-available">-</div></div>
+            <div class="spec-box"><div class="spec-label">Cached & Buffers</div><div class="spec-val" id="mem-cached">-</div></div>
+            <div class="spec-box"><div class="spec-label">Swap (Used / Total)</div><div class="spec-val" id="mem-swap">-</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NETWORK TAB -->
+      <div id="tab-network" class="tab-view">
+        <div class="card" style="height: 340px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Network Performance (eth0 / active)</div>
+              <div class="card-subtitle">Inbound vs Outbound Transfer Speed</div>
+            </div>
+            <div>
+              <div class="card-value" id="net-val" style="color: #ce9178;">0 KB/s</div>
+              <div class="card-subtitle" id="net-speed-sub" style="text-align: right;">↓ 0 KB/s  ↑ 0 KB/s</div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="netChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 8px;">Network Interface Statistics</div>
+          <div class="specs-grid">
+            <div class="spec-box"><div class="spec-label">IP Address</div><div class="spec-val" id="net-ip">-</div></div>
+            <div class="spec-box"><div class="spec-label">Total Received</div><div class="spec-val" id="net-rx-bytes">-</div></div>
+            <div class="spec-box"><div class="spec-label">Total Transmitted</div><div class="spec-val" id="net-tx-bytes">-</div></div>
+            <div class="spec-box"><div class="spec-label">Total Packets (RX / TX)</div><div class="spec-val" id="net-packets">-</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROCESSES TAB (Htop Style) -->
+      <div id="tab-processes" class="tab-view">
+        <div class="card" style="height: 100%;">
+          <div class="card-header" style="margin-bottom: 8px;">
+            <div class="card-title">Active Processes (Htop style)</div>
+            <input type="text" id="proc-search" class="search-box" placeholder="Filter processes..." oninput="renderProcessTable()">
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th onclick="sortProcessTable('pid')">PID ↕</th>
+                  <th onclick="sortProcessTable('user')">USER ↕</th>
+                  <th onclick="sortProcessTable('cpu')">CPU % ↕</th>
+                  <th onclick="sortProcessTable('mem')">MEM % ↕</th>
+                  <th>COMMAND</th>
+                  <th>ACTION</th>
+                </tr>
+              </thead>
+              <tbody id="process-table">
+                <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Loading processes...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCKER TAB -->
+      <div id="tab-docker" class="tab-view">
+        <div class="card" style="height: 100%;">
+          <div class="card-header" style="margin-bottom: 4px;">
+            <div class="card-title">Docker Containers Manager</div>
+            <div class="card-subtitle" id="docker-count">0 containers</div>
+          </div>
+          
+          <div class="docker-toolbar">
+            <div class="filter-pills">
+              <button class="pill active" onclick="setDockerFilter('all', this)">All</button>
+              <button class="pill" onclick="setDockerFilter('running', this)">Running</button>
+              <button class="pill" onclick="setDockerFilter('stopped', this)">Stopped</button>
+            </div>
+            <input type="text" id="docker-search" class="search-box" placeholder="Filter containers..." oninput="renderDockerTable()">
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>CONTAINER NAME</th>
+                  <th>IMAGE</th>
+                  <th>PORTS</th>
+                  <th>CPU %</th>
+                  <th>MEM USAGE</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="docker-table">
+                <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">No containers found or Docker daemon unavailable</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK COMMANDS TAB -->
+      <div id="tab-commands" class="tab-view">
+        <div class="card" style="height: 100%;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; width: 100%; margin-bottom: 8px;">
+            <div>
+              <div class="card-title">Quick Commands Runner</div>
+              <div class="card-subtitle">Manage and execute custom shell scripts and aliases</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <input type="text" id="cmd-search" class="search-box" placeholder="Search commands..." oninput="renderCommandsTable()">
+              <button class="btn-action" style="background: var(--accent-cyan-soft); border-color: var(--accent-cyan-line); color: var(--accent-cyan-text);" onclick="openCommandModal()">+ New Command</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="cmd-table">
+              <thead>
+                <tr>
+                  <th>NAME</th>
+                  <th>COMMAND</th>
+                  <th>DESCRIPTION</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="commands-table">
+                <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Loading commands...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Multi-Terminal Modal -->
+  <div id="terminal-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="modal-window-title">Multi-Terminal Sessions</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn-action" onclick="openActiveTerminalInNewTab()" title="Open current session in standalone window">↗ Open in New Tab</button>
+          <button class="btn-action" onclick="closeTerminalModal()">✕ Close</button>
+        </div>
+      </div>
+      <div class="terminal-tabs-bar" id="terminal-tabs-bar"></div>
+      <div class="modal-body" style="padding: 0;">
+        <div id="terminal-container"></div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 11px; color: var(--text-muted);" id="term-status-info">Active PTY session</span>
+        <button class="btn-action" onclick="closeTerminalModal()">Close Window</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container Logs Viewer Modal -->
+  <div id="logs-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="logs-modal-title">Container Logs</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn-action" onclick="refreshContainerLogs()">🔄 Refresh</button>
+          <button class="btn-action" onclick="closeLogsModal()">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body" style="background: var(--bg-glass-dark); font-family: Consolas, monospace; font-size: 12px; color: #9cdcfe;">
+        <pre id="logs-content" style="white-space: pre-wrap; word-break: break-all; margin: 0;"></pre>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 11px; color: var(--text-muted);">Showing last 200 lines</span>
+        <button class="btn-action" onclick="closeLogsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Editor Modal -->
+  <div id="cmd-edit-modal" class="modal-overlay">
+    <div class="modal" style="height: auto; max-width: 500px;">
+      <div class="modal-header">
+        <span id="cmd-modal-title">New Quick Command</span>
+        <button class="btn-action" onclick="closeCommandModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-cmd-id">
+        <div class="form-group">
+          <label class="form-label">Command Name</label>
+          <input type="text" id="edit-cmd-name" class="form-input" placeholder="e.g. Restart Nginx">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Shell Command / Script</label>
+          <input type="text" id="edit-cmd-exec" class="form-input" placeholder="e.g. sudo systemctl restart nginx">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input type="text" id="edit-cmd-desc" class="form-input" placeholder="e.g. Restarts the web server daemon">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-action" onclick="closeCommandModal()">Cancel</button>
+        <button class="btn-action" style="background: var(--accent-cyan-soft); border-color: var(--accent-cyan-line); color: var(--accent-cyan-text);" onclick="saveCommand()">Save Command</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Execution Output Modal -->
+  <div id="cmd-output-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="output-modal-title">Execution Result</span>
+        <button class="btn-action" onclick="closeOutputModal()">✕ Close</button>
+      </div>
+      <div class="modal-body" style="background: var(--bg-glass-dark); font-family: Consolas, monospace; font-size: 12px; color: #d4d4d4;">
+        <div id="output-status-banner" style="margin-bottom: 8px; font-weight: 600;">Running...</div>
+        <pre id="output-content" style="white-space: pre-wrap; word-break: break-all; color: #9cdcfe;"></pre>
+      </div>
+      <div class="modal-footer">
+        <span id="output-meta" style="font-size: 11px; color: var(--text-muted);">Duration: -</span>
+        <button class="btn-action" onclick="closeOutputModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dropdown Menus Template -->
+  <div id="generic-dropdown" class="dropdown-content"></div>
+
+  <script>
+    const MAX_DATA_POINTS = 60;
+    const labels = Array.from({ length: MAX_DATA_POINTS }, () => '');
+    let latestDockerData = [];
+    let latestProcessData = [];
+    let latestCommandsData = [];
+    let currentFilter = 'all';
+    let procSortField = 'cpu';
+    let procSortAsc = false;
+
+    let sessions = [];
+    let activeSessionId = null;
+    let activeLogContainerId = null;
+    let activeLogContainerName = null;
+
+    // --- Responsive Sidebar Drawer ---
+    function toggleSidebarDrawer() {
+      const aside = document.getElementById('sidebar-aside');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      aside.classList.toggle('open');
+      backdrop.classList.toggle('open');
+    }
+
+    function closeSidebarDrawer() {
+      const aside = document.getElementById('sidebar-aside');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      aside.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        closeSidebarDrawer();
+      }
+    });
+
+    function switchTab(tabId, el) {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+
+      el.classList.add('active');
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+
+      closeSidebarDrawer();
+
+      if (tabId === 'commands') {
+        fetchCommands();
+      }
+
+      setTimeout(() => {
+        ovCpuChart.resize();
+        ovMemChart.resize();
+        ovNetChart.resize();
+        cpuChart.resize();
+        memChart.resize();
+        swapChart.resize();
+        netChart.resize();
+      }, 50);
+    }
+
+    const commonChartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: { grid: { color: 'rgba(255, 255, 255, 0.07)', borderColor: 'rgba(255, 255, 255, 0.07)' }, ticks: { display: false } },
+        y: {
+          min: 0,
+          max: 100,
+          grid: { color: 'rgba(255, 255, 255, 0.07)', borderColor: 'rgba(255, 255, 255, 0.07)' },
+          ticks: { color: '#9aa0a8', font: { size: 10 }, stepSize: 25 }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: false,
+          backgroundColor: 'rgba(10, 12, 18, 0.92)',
+          borderColor: 'rgba(255, 255, 255, 0.18)',
+          borderWidth: 1,
+          titleColor: '#e8eaed',
+          bodyColor: '#e8eaed',
+          padding: 8,
+          displayColors: false
+        }
+      },
+      elements: { point: { radius: 0 }, line: { tension: 0.3, borderWidth: 2 } }
+    };
+
+    const ovCpuChart = new Chart(document.getElementById('ovCpuChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: [...labels], datasets: [{ data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#107c41', backgroundColor: 'rgba(16, 124, 65, 0.22)', fill: true }] },
+      options: commonChartOptions
+    });
+
+    const ovMemChart = new Chart(document.getElementById('ovMemChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: [...labels], datasets: [{ data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#4db8ff', backgroundColor: 'rgba(77, 184, 255, 0.22)', fill: true }] },
+      options: commonChartOptions
+    });
+
+    const ovNetChart = new Chart(document.getElementById('ovNetChart').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: [...labels],
+        datasets: [
+          { data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#ce9178', backgroundColor: 'rgba(206, 145, 120, 0.22)', fill: true },
+          { data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#4ec9b0', backgroundColor: 'rgba(78, 201, 176, 0.22)', fill: true }
+        ]
+      },
+      options: { ...commonChartOptions, scales: { ...commonChartOptions.scales, y: { ...commonChartOptions.scales.y, max: undefined } } }
+    });
+
+    const cpuChart = new Chart(document.getElementById('cpuChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: [...labels], datasets: [{ data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#107c41', backgroundColor: 'rgba(16, 124, 65, 0.22)', fill: true }] },
+      options: commonChartOptions
+    });
+
+    const memChart = new Chart(document.getElementById('memChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: [...labels], datasets: [{ data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#4db8ff', backgroundColor: 'rgba(77, 184, 255, 0.22)', fill: true }] },
+      options: commonChartOptions
+    });
+
+    const swapChart = new Chart(document.getElementById('swapChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: [...labels], datasets: [{ data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#a855f7', backgroundColor: 'rgba(168, 85, 247, 0.22)', fill: true }] },
+      options: commonChartOptions
+    });
+
+    const netChart = new Chart(document.getElementById('netChart').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: [...labels],
+        datasets: [
+          { data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#ce9178', backgroundColor: 'rgba(206, 145, 120, 0.22)', fill: true, label: 'Download' },
+          { data: Array(MAX_DATA_POINTS).fill(0), borderColor: '#4ec9b0', backgroundColor: 'rgba(78, 201, 176, 0.22)', fill: true, label: 'Upload' }
+        ]
+      },
+      options: {
+        ...commonChartOptions,
+        scales: { ...commonChartOptions.scales, y: { ...commonChartOptions.scales.y, max: undefined } },
+        plugins: { legend: { display: true, labels: { color: '#e8eaed', boxWidth: 12, font: { size: 11 } } } }
+      }
+    });
+
+    function updateChartData(chart, newValue) {
+      chart.data.datasets[0].data.shift();
+      chart.data.datasets[0].data.push(newValue);
+      chart.update('none');
+    }
+
+    function updateDualChartData(chart, val1, val2) {
+      chart.data.datasets[0].data.shift();
+      chart.data.datasets[0].data.push(val1);
+      chart.data.datasets[1].data.shift();
+      chart.data.datasets[1].data.push(val2);
+      chart.update('none');
+    }
+
+    // --- Copy to Clipboard Utility ---
+    async function copyToClipboard(text, btnEl) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const originalHTML = btnEl.innerHTML;
+        btnEl.innerHTML = '✓';
+        btnEl.style.color = '#4ec9b0';
+        setTimeout(() => {
+          btnEl.innerHTML = originalHTML;
+          btnEl.style.color = '';
+        }, 1500);
+      } catch (e) {
+        alert('Failed to copy to clipboard');
+      }
+    }
+
+    // --- Quick Commands CRUD & Execution ---
+    async function fetchCommands() {
+      try {
+        const res = await fetch('/api/commands');
+        latestCommandsData = await res.json();
+        document.getElementById('nav-cmds').innerText = latestCommandsData.length;
+        renderCommandsTable();
+      } catch (e) {}
+    }
+
+    function renderCommandsTable() {
+      const search = document.getElementById('cmd-search').value.toLowerCase();
+      const tbody = document.getElementById('commands-table');
+
+      const filtered = latestCommandsData.filter(c => 
+        c.name.toLowerCase().includes(search) || c.command.toLowerCase().includes(search) || c.description.toLowerCase().includes(search)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">No custom commands saved</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => `
+        <tr>
+          <td style="font-weight:600; color: var(--text-primary);">${c.name}</td>
+          <td>
+            <code class="cmd-code">${c.command}</code>
+            <button class="copy-btn" title="Copy command" onclick="copyToClipboard('${c.command.replace(/'/g, "\\'")}', this)">📋</button>
+          </td>
+          <td style="color: var(--text-muted);">${c.description || '-'}</td>
+          <td>
+            <button class="btn-action" onclick="showGenericDropdown(event, getCommandDropdownHTML('${c.id}', '${c.command.replace(/'/g, "\\'")}'))">Actions ▾</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getCommandDropdownHTML(id, command) {
+      return `
+        <a class="success" onclick="runQuickCommand('${id}')">▶ Run Command</a>
+        <a onclick="copyToClipboard('${command}', this)">📋 Copy Command</a>
+        <a onclick="cloneCommand('${id}')">📑 Duplicate</a>
+        <a onclick="openCommandModal('${id}')">✏ Edit</a>
+        <a class="danger" onclick="deleteCommand('${id}')">🗑 Delete</a>
+      `;
+    }
+
+    function openCommandModal(id) {
+      hideGenericDropdown();
+      document.getElementById('cmd-edit-modal').style.display = 'flex';
+      if (id) {
+        const cmd = latestCommandsData.find(c => c.id === id);
+        if (cmd) {
+          document.getElementById('cmd-modal-title').innerText = 'Edit Quick Command';
+          document.getElementById('edit-cmd-id').value = cmd.id;
+          document.getElementById('edit-cmd-name').value = cmd.name;
+          document.getElementById('edit-cmd-exec').value = cmd.command;
+          document.getElementById('edit-cmd-desc').value = cmd.description;
+          setTimeout(() => document.getElementById('edit-cmd-name').focus(), 50);
+          return;
+        }
+      }
+      document.getElementById('cmd-modal-title').innerText = 'New Quick Command';
+      document.getElementById('edit-cmd-id').value = '';
+      document.getElementById('edit-cmd-name').value = '';
+      document.getElementById('edit-cmd-exec').value = '';
+      document.getElementById('edit-cmd-desc').value = '';
+      setTimeout(() => document.getElementById('edit-cmd-name').focus(), 50);
+    }
+
+    function cloneCommand(id) {
+      hideGenericDropdown();
+      const cmd = latestCommandsData.find(c => c.id === id);
+      if (!cmd) return;
+
+      document.getElementById('cmd-edit-modal').style.display = 'flex';
+      document.getElementById('cmd-modal-title').innerText = 'New Quick Command (Copy)';
+      document.getElementById('edit-cmd-id').value = '';
+      document.getElementById('edit-cmd-name').value = `${cmd.name} (Copy)`;
+      document.getElementById('edit-cmd-exec').value = cmd.command;
+      document.getElementById('edit-cmd-desc').value = cmd.description;
+
+      setTimeout(() => {
+        const nameInput = document.getElementById('edit-cmd-name');
+        nameInput.focus();
+        nameInput.select();
+      }, 50);
+    }
+
+    function closeCommandModal() {
+      document.getElementById('cmd-edit-modal').style.display = 'none';
+    }
+
+    async function saveCommand() {
+      const id = document.getElementById('edit-cmd-id').value;
+      const name = document.getElementById('edit-cmd-name').value;
+      const command = document.getElementById('edit-cmd-exec').value;
+      const description = document.getElementById('edit-cmd-desc').value;
+
+      if (!name || !command) {
+        alert('Name and command are required');
+        return;
+      }
+
+      const url = id ? `/api/commands/${id}` : '/api/commands';
+      const method = id ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, command, description })
+        });
+        if (res.ok) {
+          closeCommandModal();
+          fetchCommands();
+        } else {
+          alert('Failed to save command');
+        }
+      } catch (e) {
+        alert('Error saving command');
+      }
+    }
+
+    async function deleteCommand(id) {
+      hideGenericDropdown();
+      if (!confirm('Are you sure you want to delete this command?')) return;
+      try {
+        const res = await fetch(`/api/commands/${id}`, { method: 'DELETE' });
+        if (res.ok) fetchCommands();
+      } catch (e) {
+        alert('Failed to delete command');
+      }
+    }
+
+    async function runQuickCommand(id) {
+      hideGenericDropdown();
+      document.getElementById('cmd-output-modal').style.display = 'flex';
+      const banner = document.getElementById('output-status-banner');
+      const content = document.getElementById('output-content');
+      const meta = document.getElementById('output-meta');
+
+      banner.innerText = 'Executing...';
+      banner.style.color = '#cca700';
+      content.innerText = 'Running command on host...';
+      meta.innerText = 'Duration: -';
+
+      try {
+        const res = await fetch('/api/commands/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const result = await res.json();
+
+        if (result.exitCode === 0) {
+          banner.innerText = 'Success (Exit Code 0)';
+          banner.style.color = '#4ec9b0';
+        } else {
+          banner.innerText = `Error (Exit Code ${result.exitCode})`;
+          banner.style.color = '#f43f5e';
+        }
+
+        content.innerText = (result.stdout + '\n' + result.stderr).trim() || '(No output)';
+        meta.innerText = `Duration: ${result.durationMs}ms`;
+      } catch (e) {
+        banner.innerText = 'Execution Failed';
+        banner.style.color = '#f43f5e';
+        content.innerText = e.message;
+      }
+    }
+
+    function closeOutputModal() {
+      document.getElementById('cmd-output-modal').style.display = 'none';
+    }
+
+    // --- Docker Actions & Logs ---
+    function setDockerFilter(filter, el) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      renderDockerTable();
+    }
+
+    async function sendDockerAction(id, action) {
+      hideGenericDropdown();
+      if (action === 'remove' && !confirm('Are you sure you want to force remove this container?')) return;
+      try {
+        const res = await fetch('/api/docker/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, action })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert('Docker action failed: ' + (err.error || 'Unknown error'));
+        }
+      } catch (e) {
+        alert('Failed to execute docker action');
+      }
+    }
+
+    async function openContainerLogs(id, name) {
+      hideGenericDropdown();
+      activeLogContainerId = id;
+      activeLogContainerName = name;
+      document.getElementById('logs-modal-title').innerText = `Container Logs: ${name}`;
+      document.getElementById('logs-modal').style.display = 'flex';
+      await refreshContainerLogs();
+    }
+
+    async function refreshContainerLogs() {
+      if (!activeLogContainerId) return;
+      const pre = document.getElementById('logs-content');
+      pre.innerText = 'Loading container logs...';
+      try {
+        const res = await fetch(`/api/docker/logs/${activeLogContainerId}`);
+        const data = await res.json();
+        pre.innerText = data.logs || 'No logs found';
+        const body = pre.parentElement;
+        body.scrollTop = body.scrollHeight;
+      } catch (e) {
+        pre.innerText = 'Failed to fetch logs';
+      }
+    }
+
+    function closeLogsModal() {
+      document.getElementById('logs-modal').style.display = 'none';
+      activeLogContainerId = null;
+      activeLogContainerName = null;
+      document.getElementById('logs-content').innerText = '';
+    }
+
+    async function killProcess(pid) {
+      if (!confirm(`Are you sure you want to terminate PID ${pid}?`)) return;
+      try {
+        const res = await fetch('/api/process/kill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pid })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert('Failed to kill process: ' + err.error);
+        }
+      } catch (e) {
+        alert('Failed to send kill signal');
+      }
+    }
+
+    // --- Generic Dropdown Menu ---
+    function showGenericDropdown(event, htmlContent) {
+      event.stopPropagation();
+      const dropdown = document.getElementById('generic-dropdown');
+      
+      dropdown.innerHTML = htmlContent;
+      dropdown.style.display = 'block';
+
+      const rect = event.target.getBoundingClientRect();
+      dropdown.style.top = `${rect.bottom + 4}px`;
+      dropdown.style.left = `${Math.min(rect.left, window.innerWidth - 190)}px`;
+
+      document.addEventListener('click', hideGenericDropdown, { once: true });
+    }
+
+    function hideGenericDropdown() {
+      document.getElementById('generic-dropdown').style.display = 'none';
+    }
+
+    function showDockerDropdown(event, id, name, isRunning) {
+      let html = '';
+      if (isRunning) {
+        html = `
+          <a class="success" onclick="openContainerTerminalInModal('${id}', '${name}')">💻 Attach Shell</a>
+          <a onclick="openStandaloneTerminal('container', '${id}', '${name}')">↗ Open Shell in New Tab</a>
+          <a onclick="openContainerLogs('${id}', '${name}')">📄 View Logs</a>
+          <a onclick="sendDockerAction('${id}', 'restart')">🔄 Restart</a>
+          <a onclick="sendDockerAction('${id}', 'stop')">⏹ Stop</a>
+          <a class="danger" onclick="sendDockerAction('${id}', 'remove')">🗑 Delete Container</a>
+        `;
+      } else {
+        html = `
+          <a onclick="openContainerLogs('${id}', '${name}')">📄 View Logs</a>
+          <a class="success" onclick="sendDockerAction('${id}', 'start')">▶ Start</a>
+          <a class="danger" onclick="sendDockerAction('${id}', 'remove')">🗑 Delete Container</a>
+        `;
+      }
+      showGenericDropdown(event, html);
+    }
+
+    // --- Multi-Terminal Sessions ---
+    function openTerminalSession(title, queryParams) {
+      document.getElementById('terminal-modal').style.display = 'flex';
+      const sessionId = 'term_' + Math.random().toString(36).substring(2, 9);
+
+      const session = {
+        id: sessionId,
+        title: title,
+        query: queryParams,
+        term: null,
+        fitAddon: null,
+        ws: null
+      };
+
+      sessions.push(session);
+      activateSession(sessionId);
+    }
+
+    function activateSession(sessionId) {
+      activeSessionId = sessionId;
+      renderTabsBar();
+
+      const container = document.getElementById('terminal-container');
+      container.innerHTML = '';
+
+      sessions.forEach(s => {
+        if (s.id === sessionId) {
+          if (!s.term) {
+            s.term = new Terminal({
+              cursorBlink: true,
+              fastScrollModifier: 'alt',
+              theme: { background: '#1e1e1e', foreground: '#d4d4d4', cursor: '#aeafad', selectionBackground: '#264f78' },
+              fontSize: 12,
+              fontFamily: 'Consolas, "Courier New", monospace'
+            });
+            s.fitAddon = new FitAddon.FitAddon();
+            s.term.loadAddon(s.fitAddon);
+            s.term.open(container);
+
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            s.ws = new WebSocket(`${protocol}//${window.location.host}/ws/terminal?${s.query}`);
+
+            s.ws.onopen = () => {
+              if (s.fitAddon) s.fitAddon.fit();
+              if (s.term && s.term.cols && s.term.rows) {
+                s.ws.send(JSON.stringify({ type: 'resize', cols: s.term.cols, rows: s.term.rows }));
+              }
+            };
+            s.ws.onmessage = (e) => { if (s.term) s.term.write(e.data); };
+            s.term.onData((data) => { if (s.ws && s.ws.readyState === WebSocket.OPEN) s.ws.send(data); });
+            s.ws.onclose = () => { if (s.term) s.term.writeln('\r\n\x1b[31m[Session closed]\x1b[0m'); };
+          } else {
+            container.appendChild(s.term.element);
+          }
+          setTimeout(() => { if (s.fitAddon) s.fitAddon.fit(); }, 50);
+        }
+      });
+    }
+
+    function closeSession(sessionId, event) {
+      event.stopPropagation();
+      const idx = sessions.findIndex(s => s.id === sessionId);
+      if (idx === -1) return;
+
+      const s = sessions[idx];
+      if (s.ws) { try { s.ws.close(); } catch (e) {} }
+      if (s.term) { try { s.term.dispose(); } catch (e) {} }
+      sessions.splice(idx, 1);
+
+      if (sessions.length === 0) {
+        closeTerminalModal();
+      } else {
+        activateSession(sessions[Math.max(0, idx - 1)].id);
+      }
+    }
+
+    function renderTabsBar() {
+      const bar = document.getElementById('terminal-tabs-bar');
+      bar.innerHTML = sessions.map(s => `
+        <div class="term-tab ${s.id === activeSessionId ? 'active' : ''}" onclick="activateSession('${s.id}')">
+          <span>${s.title}</span>
+          <span class="close-tab" onclick="closeSession('${s.id}', event)">✕</span>
+        </div>
+      `).join('') + `
+        <button class="btn-action" style="margin-left:8px;" onclick="openHostTerminalInModal()">+ New Host Shell</button>
+      `;
+    }
+
+    function openHostTerminalInModal() {
+      openTerminalSession('Host Bash', 'target=host');
+    }
+
+    function openContainerTerminalInModal(id, name) {
+      openTerminalSession(`${name}`, `target=container&id=${id}`);
+    }
+
+    function openStandaloneTerminal(target, id, name) {
+      let url = `/terminal.html?target=${target}`;
+      if (id) url += `&id=${id}&name=${encodeURIComponent(name)}`;
+      window.open(url, '_blank');
+    }
+
+    function openActiveTerminalInNewTab() {
+      const active = sessions.find(s => s.id === activeSessionId);
+      if (!active) return;
+      window.open(`/terminal.html?${active.query}`, '_blank');
+    }
+
+    function closeTerminalModal() {
+      sessions.forEach(s => {
+        if (s.ws) { try { s.ws.close(); } catch (e) {} }
+        if (s.term) { try { s.term.dispose(); } catch (e) {} }
+      });
+      sessions = [];
+      activeSessionId = null;
+      document.getElementById('terminal-container').innerHTML = '';
+      document.getElementById('terminal-modal').style.display = 'none';
+    }
+
+    // --- Htop Process Table ---
+    function sortProcessTable(field) {
+      if (procSortField === field) {
+        procSortAsc = !procSortAsc;
+      } else {
+        procSortField = field;
+        procSortAsc = field === 'pid' || field === 'user';
+      }
+      renderProcessTable();
+    }
+
+    function renderProcessTable() {
+      const search = document.getElementById('proc-search').value.toLowerCase();
+      const tbody = document.getElementById('process-table');
+
+      let filtered = latestProcessData.filter(p => 
+        p.name.toLowerCase().includes(search) || p.pid.toString().includes(search) || p.user.toLowerCase().includes(search)
+      );
+
+      filtered.sort((a, b) => {
+        let valA = a[procSortField];
+        let valB = b[procSortField];
+        if (typeof valA === 'string') {
+          valA = valA.toLowerCase();
+          valB = valB.toLowerCase();
+        }
+        if (valA < valB) return procSortAsc ? -1 : 1;
+        if (valA > valB) return procSortAsc ? 1 : -1;
+        return 0;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">No matching processes</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const cpuColor = p.cpu > 80 ? 'fill-red' : (p.cpu > 40 ? 'fill-amber' : 'fill-green');
+        const memColor = p.mem > 80 ? 'fill-red' : (p.mem > 40 ? 'fill-amber' : 'fill-green');
+
+        return `
+          <tr>
+            <td>${p.pid}</td>
+            <td>${p.user}</td>
+            <td>
+              <div class="htop-meter">
+                <span style="width:36px; text-align:right;">${p.cpu}%</span>
+                <div class="htop-bar-bg"><div class="htop-bar-fill ${cpuColor}" style="width: ${Math.min(100, p.cpu)}%;"></div></div>
+              </div>
+            </td>
+            <td>
+              <div class="htop-meter">
+                <span style="width:36px; text-align:right;">${p.mem}%</span>
+                <div class="htop-bar-bg"><div class="htop-bar-fill ${memColor}" style="width: ${Math.min(100, p.mem)}%;"></div></div>
+              </div>
+            </td>
+            <td title="${p.name}" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.name}</td>
+            <td><button class="btn-action btn-danger" onclick="killProcess('${p.pid}')">End Task</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderDockerTable() {
+      const search = document.getElementById('docker-search').value.toLowerCase();
+      const tbody = document.getElementById('docker-table');
+
+      const filtered = latestDockerData.filter(c => {
+        const matchFilter = currentFilter === 'all' || 
+          (currentFilter === 'running' && c.state === 'running') ||
+          (currentFilter === 'stopped' && c.state !== 'running');
+        const matchSearch = c.name.toLowerCase().includes(search) || c.image.toLowerCase().includes(search);
+        return matchFilter && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">No matching containers found</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const isRunning = c.state === 'running';
+        const isPaused = c.state === 'paused';
+        const dotClass = isRunning ? 'dot-running' : (isPaused ? 'dot-paused' : 'dot-stopped');
+
+        return `
+          <tr>
+            <td>
+              <span class="status-dot ${dotClass}" title="${c.state}"></span>
+              <strong style="color: var(--text-primary);">${c.name}</strong>
+            </td>
+            <td title="${c.image}" style="max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${c.image}</td>
+            <td title="${c.ports}" style="max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9cdcfe;">${c.ports || '-'}</td>
+            <td>${isRunning ? c.cpu : '-'}</td>
+            <td>${isRunning ? c.mem : '-'}</td>
+            <td>
+              <button class="btn-action" onclick="showDockerDropdown(event, '${c.id}', '${c.name}', ${isRunning})">Actions ▾</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${window.location.host}`);
+      const badge = document.getElementById('connection-badge');
+
+      ws.onopen = () => {
+        badge.className = 'status-badge status-online';
+        badge.innerText = 'Connected';
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        document.getElementById('header-time').innerText = data.timestamp;
+
+        // CPU
+        document.getElementById('cpu-val').innerText = data.cpu.usage + '%';
+        document.getElementById('cpu-speed').innerText = data.cpu.speed;
+        document.getElementById('cpu-subtitle').innerText = data.cpu.model;
+        document.getElementById('nav-cpu').innerText = data.cpu.usage + '%';
+        document.getElementById('nav-cpu-sub').innerText = `${data.cpu.coreCount} Cores`;
+        
+        document.getElementById('ov-cpu-val').innerText = data.cpu.usage + '%';
+        document.getElementById('ov-cpu-sub').innerText = `${data.cpu.coreCount} Cores @ ${data.cpu.speed}`;
+
+        updateChartData(cpuChart, data.cpu.usage);
+        updateChartData(ovCpuChart, data.cpu.usage);
+
+        document.getElementById('spec-arch').innerText = data.cpu.arch;
+        document.getElementById('spec-cores').innerText = `${data.cpu.coreCount} Cores`;
+        document.getElementById('spec-load').innerText = data.system.load;
+        document.getElementById('spec-uptime').innerText = data.system.uptime;
+
+        const coresGrid = document.getElementById('cores-grid');
+        if (coresGrid.children.length !== data.cpu.cores.length) {
+          coresGrid.innerHTML = data.cpu.cores.map((c, i) => `
+            <div class="core-box">
+              <div style="display:flex; justify-content:space-between"><span>C${i}</span> <span>${c}%</span></div>
+              <div class="core-bar-bg"><div class="core-bar-fill" style="width: ${c}%"></div></div>
+            </div>
+          `).join('');
+        } else {
+          Array.from(coresGrid.children).forEach((box, i) => {
+            const c = data.cpu.cores[i] || 0;
+            box.querySelector('span:nth-child(2)').innerText = c + '%';
+            box.querySelector('.core-bar-fill').style.width = c + '%';
+          });
+        }
+
+        // Memory & Swap
+        document.getElementById('mem-val').innerText = data.memory.percent + '%';
+        document.getElementById('mem-speed').innerText = `${data.memory.used} / ${data.memory.total} GB`;
+        document.getElementById('mem-subtitle').innerText = `Total ${data.memory.total} GB`;
+        
+        document.getElementById('swap-val').innerText = data.swap.percent + '%';
+        document.getElementById('swap-speed').innerText = `${data.swap.used} / ${data.swap.total} GB`;
+        document.getElementById('swap-subtitle').innerText = `Total ${data.swap.total} GB`;
+
+        document.getElementById('nav-mem').innerText = data.memory.percent + '%';
+        document.getElementById('nav-mem-sub').innerText = `${data.memory.used} / ${data.memory.total} GB`;
+        const navSwapSubEl = document.getElementById('nav-swap-sub');
+        if (navSwapSubEl) navSwapSubEl.innerText = `Swap: ${data.swap.percent}%`;
+
+        document.getElementById('ov-mem-val').innerText = data.memory.percent + '%';
+        const ovMemSubEl = document.getElementById('ov-mem-sub');
+        if (ovMemSubEl) ovMemSubEl.innerText = `Used: ${data.memory.used} / Total: ${data.memory.total} GB`;
+
+        updateChartData(memChart, data.memory.percent);
+        updateChartData(ovMemChart, data.memory.percent);
+        updateChartData(swapChart, data.swap.percent);
+
+        document.getElementById('mem-used-total').innerText = `Used: ${data.memory.used} GB / Total: ${data.memory.total} GB`;
+        document.getElementById('mem-available').innerText = `${data.memory.available} GB`;
+        document.getElementById('mem-cached').innerText = `${data.memory.buffCache} GB`;
+        document.getElementById('mem-swap').innerText = `${data.swap.used} / ${data.swap.total} GB (${data.swap.percent}%)`;
+
+        // Network
+        const totalNetSpeed = data.network.rxSpeed + data.network.txSpeed;
+        document.getElementById('net-val').innerText = `${totalNetSpeed} KB/s`;
+        document.getElementById('net-speed-sub').innerText = `↓ ${data.network.rxSpeed} KB/s  ↑ ${data.network.txSpeed} KB/s`;
+        document.getElementById('nav-net').innerText = `${totalNetSpeed} KB/s`;
+
+        document.getElementById('ov-net-val').innerText = `${totalNetSpeed} KB/s`;
+
+        updateDualChartData(netChart, data.network.rxSpeed, data.network.txSpeed);
+        updateDualChartData(ovNetChart, data.network.rxSpeed, data.network.txSpeed);
+
+        document.getElementById('net-ip').innerText = data.network.details.ip;
+        document.getElementById('net-rx-bytes').innerText = data.network.details.rxBytes;
+        document.getElementById('net-tx-bytes').innerText = data.network.details.txBytes;
+        document.getElementById('net-packets').innerText = `${data.network.details.rxPackets} / ${data.network.details.txPackets}`;
+
+        // Processes
+        latestProcessData = data.processes;
+        document.getElementById('nav-procs').innerText = data.processes.length;
+        document.getElementById('ov-proc-count').innerText = `${data.processes.length} active`;
+        renderProcessTable();
+
+        const ovProcTable = document.getElementById('ov-process-table');
+        ovProcTable.innerHTML = data.processes.slice(0, 5).map(p => `
+          <tr>
+            <td>${p.pid}</td>
+            <td>${p.user}</td>
+            <td>${p.cpu}%</td>
+            <td title="${p.name}" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.name}</td>
+          </tr>
+        `).join('');
+
+        // Docker
+        latestDockerData = data.docker;
+        const runningCount = data.docker.filter(c => c.state === 'running').length;
+        document.getElementById('nav-docker').innerText = `${runningCount} running`;
+        document.getElementById('docker-count').innerText = `${data.docker.length} total (${runningCount} running)`;
+        renderDockerTable();
+
+        // Quick Commands badge count
+        if (data.commandsCount !== undefined) {
+          document.getElementById('nav-cmds').innerText = data.commandsCount;
+        }
+      };
+
+      ws.onclose = () => {
+        badge.className = 'status-badge status-offline';
+        badge.innerText = 'Disconnected (Retrying...)';
+        setTimeout(connectWebSocket, 2000);
+      };
+
+      ws.onerror = () => { ws.close(); };
+    }
+
+    connectWebSocket();
+  </script>
+</body>
+</html>

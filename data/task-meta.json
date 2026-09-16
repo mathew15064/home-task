@@ -1,0 +1,86 @@
+{
+  "types": [
+    {
+      "id": 1,
+      "name": "Task",
+      "color": "#4db8ff",
+      "order": 1
+    },
+    {
+      "id": 2,
+      "name": "Bug",
+      "color": "#f43f5e",
+      "order": 2
+    },
+    {
+      "id": 3,
+      "name": "Feature",
+      "color": "#00ceb9",
+      "order": 3
+    },
+    {
+      "id": 4,
+      "name": "Note",
+      "color": "#8b9098",
+      "order": 4
+    },
+    {
+      "id": 5,
+      "name": "Idea",
+      "color": "#a855f7",
+      "order": 5
+    },
+    {
+      "id": 6,
+      "name": "ProbeType",
+      "color": "#abcdef",
+      "order": 6
+    }
+  ],
+  "statuses": [
+    {
+      "id": 1,
+      "name": "To Do",
+      "color": "#8b9098",
+      "order": 1
+    },
+    {
+      "id": 2,
+      "name": "Doing",
+      "color": "#4db8ff",
+      "order": 2
+    },
+    {
+      "id": 3,
+      "name": "Done",
+      "color": "#2ecc71",
+      "order": 3
+    }
+  ],
+  "priorities": [
+    {
+      "id": 1,
+      "name": "Low",
+      "color": "#8b9098",
+      "order": 1
+    },
+    {
+      "id": 2,
+      "name": "Normal",
+      "color": "#b8bcc4",
+      "order": 2
+    },
+    {
+      "id": 3,
+      "name": "High",
+      "color": "#f43f5e",
+      "order": 3
+    },
+    {
+      "id": 4,
+      "name": "Urgent",
+      "color": "#f43f5e",
+      "order": 4
+    }
+  ]
+}

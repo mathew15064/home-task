@@ -1,0 +1,32 @@
+[
+  {
+    "id": "cmd_1",
+    "name": "Disk Space",
+    "command": "df -h",
+    "description": "Show free disk space on root and mounts"
+  },
+  {
+    "id": "cmd_2",
+    "name": "Active Ports",
+    "command": "ss -tuln",
+    "description": "List all listening network ports"
+  },
+  {
+    "id": "cmd_3",
+    "name": "Docker System Prune",
+    "command": "docker system prune -f",
+    "description": "Remove unused containers, networks, and images"
+  },
+  {
+    "id": "cmd_nfvfemh",
+    "name": "Optimize clear web 1",
+    "command": "docker exec webms php artisan optimize:clear",
+    "description": "Clear config"
+  },
+  {
+    "id": "cmd_kouruqt",
+    "name": "Optimize clear web 2",
+    "command": "docker exec webms2 php artisan optimize:clear",
+    "description": "Clear config"
+  }
+]

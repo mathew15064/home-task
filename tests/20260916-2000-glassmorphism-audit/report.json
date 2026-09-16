@@ -1,0 +1,76 @@
+{
+  "sessionId": "20260916-2000-glassmorphism-audit",
+  "date": "2026-09-16",
+  "type": "Docs",
+  "module": "public/ (cross-module UI layer)",
+  "mode": "Plan",
+  "scope": "Glassmorphism Ops UI refactor — audit, design token system, and refactor plan. NO code was written.",
+  "deliverable": "docs/plans/glassmorphism-ops-plan.md (447 lines, 7 sections)",
+  "constraintsHonored": [
+    "No CSS written",
+    "No HTML edited",
+    "No class or ID renamed",
+    "No existing style deleted",
+    "No new file created except the plan deliverable",
+    "No bundler / build step / transpiler added",
+    "node_modules, dist, lock files not read"
+  ],
+  "results": [
+    {
+      "item": "Pre-flight: verify files named in prompt exist",
+      "status": "blocked_then_resolved",
+      "evidence": "docs/00-RULES.md, docs/01-summary.md, docs/99-CHANGELOG.md did NOT exist. TASK 3 numeric-prefix rename from the prior session was proposed but never applied. Raised to user; user selected 'Proceed using the ACTUAL filenames, skip the rename'. Proceeded with docs/RULES.md, docs/summary.md, docs/CHANGELOG.md."
+    },
+    {
+      "item": "Pre-flight: integrity check of docs/BOOTSTRAP.md",
+      "status": "pass_with_defects_found",
+      "evidence": "Read as instructed. Found (a) line 55: section 3.3 rule truncated mid-sentence ('...do not add'), (b) line 175: orphaned fragment 'HTTP handling into a service, and do not add filesystem I/O into a route.' stranded after the final section. Reported; NOT fixed (out of plan scope)."
+    },
+    {
+      "item": "TASK 1.1 - Audit files and inline style blocks",
+      "status": "pass",
+      "evidence": "4 in-scope pages mapped with exact style-block ranges: portal L7-157 (150 lines), monitor L12-465 (453 lines), terminal L11-43 (32 lines), task L7-65 (58 lines). Every page has its OWN inline <style>; no shared stylesheet; no utility framework."
+    },
+    {
+      "item": "TASK 1.1 - List JS-dependent class hooks",
+      "status": "pass",
+      "evidence": "Enumerated per page with line numbers. task/app.js: .nav-item, .view-section, .active, top-title, task-modal, btn-open-modal, btn-close-modal, btn-cancel-modal, task-tbody, dataset.target, generated .badge/.action-btn. Monitor: 60+ getElementById IDs, .tab-view, .nav-item, .filter-pills .pill, .core-bar-fill, active/open. Terminal: conn-status, terminal-container, window-title. Portal: ZERO hooks."
+    },
+    {
+      "item": "TASK 1.1 - Identify token adoption state",
+      "status": "pass",
+      "evidence": "Portal is the ONLY page with :root (9 vars, 17 var() uses). Monitor has 0 var() vs 162 hardcoded hex. Task has 0 var() vs 56 hex. Terminal has 0 var() vs 11 hex."
+    },
+    {
+      "item": "TASK 1.1 - Chart.js and Xterm coupling audit",
+      "status": "pass",
+      "evidence": "Chart.js config at monitor L949-L1009: grid/ticks #333333/#858585, 5 dataset colors at 0.15 alpha. Xterm theme at monitor L1368-1371 and terminal L71-74: background #1e1e1e, foreground #d4d4d4, cursor #aeafad, selection #264f78. Both use hardcoded JS strings unreachable by CSS variables."
+    },
+    {
+      "item": "TASK 2 - Propose design token system",
+      "status": "pass",
+      "evidence": "39 tokens proposed across 4 tables: backgrounds/glass (8), shadows/blur/radius (10), accents (7), text/tracks/semantic (11 plus font/mesh). All use the brief's mandated naming families."
+    },
+    {
+      "item": "TASK 3 - Propose safe refactor order",
+      "status": "pass",
+      "evidence": "Proposed portal -> task board -> terminal -> monitor. Documented that this REORDERS the brief's stated sequence, with rationale: monitor-first would force token decisions against the riskiest file (Chart+Xterm coupling)."
+    },
+    {
+      "item": "TASK 4 - Estimate diff size per file, flag high risk",
+      "status": "pass",
+      "evidence": "Portal ~60-80 lines (LOW), task board ~95-120 (MEDIUM), terminal ~40-55 (MEDIUM), monitor ~230-320 (HIGH). Total ~425-575 lines. Monitor flagged RED: ~50-55% of diff and 100% of technical risk."
+    },
+    {
+      "item": "TASK 5 - Propose sub-session split",
+      "status": "pass",
+      "evidence": "One session declared UNSAFE. Proposed 4 sub-sessions (S1 portal, S2 task board, S3 terminal + Xterm ruling, S4 monitor), with optional S4a/S4b pre-split."
+    }
+  ],
+  "totals": {
+    "pass": 10,
+    "blocked_then_resolved": 1,
+    "fail": 0
+  },
+  "notes": "No functional code was modified. The next session is an Act session operating from docs/plans/glassmorphism-ops-plan.md."
+}

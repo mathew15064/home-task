@@ -1,0 +1,101 @@
+{
+  "sessionId": "20260916-2400-glass-s4b-charts-xterm",
+  "date": "2026-09-16",
+  "type": "Refactor",
+  "module": "public/monitor-management/ (monitor dashboard)",
+  "mode": "Act",
+  "planSource": "docs/plans/glassmorphism-ops-plan.md (6.2, 6.3) + glassmorphism-ops-questions-resolved.md (Q1, Q2, Q3)",
+  "subSession": "S4b of 4 - FINAL glassmorphism sub-session",
+  "scope": "public/monitor-management/index.html ONLY (Chart.js config + Xterm review)",
+  "results": [
+    {
+      "item": "Chart.js grid lines made readable on glass",
+      "status": "pass",
+      "evidence": "Grid and border colours changed from the opaque-canvas value #333333 to rgba(255,255,255,0.07) at 4 sites (x-axis grid+border, y-axis grid+border). Remaining '#333333' occurrences in the file: 0. The pre-installed --chart-grid token carries the same value."
+    },
+    {
+      "item": "Chart.js tick labels lifted for contrast",
+      "status": "pass",
+      "evidence": "y-axis tick colour changed from #858585 to #9aa0a8 (1 site). Remaining '#858585' occurrences in the file: 0. The value matches the pre-installed --chart-tick token."
+    },
+    {
+      "item": "Chart.js legend contrast fixed",
+      "status": "pass",
+      "evidence": "netChart legend label colour changed from #ccc to #e8eaed, matching --text-primary. Remaining '#ccc' occurrences: 0."
+    },
+    {
+      "item": "Tooltip contrast configured",
+      "status": "pass",
+      "evidence": "The tooltip plugin was previously a bare one-liner with no styling. It now carries explicit contrast values: backgroundColor rgba(10,12,18,0.92), borderColor rgba(255,255,255,0.18), borderWidth 1, titleColor/bodyColor #e8eaed, padding 8, displayColors false. NOTE: enabled remains false, so no tooltip renders and no behaviour changed - the styling is dormant but correct if tooltips are ever switched on."
+    },
+    {
+      "item": "Chart dataset fills raised for legibility",
+      "status": "pass",
+      "evidence": "All 9 dataset backgroundColor fills raised from alpha 0.15 to 0.22 per plan 6.2 mitigation 3. Verified 9 fills at 0.22 and 0 chart fills remaining at 0.15 (the only remaining 0.15 values are the --ok-soft / --warn-soft / --danger-soft CSS tokens)."
+    },
+    {
+      "item": "Chart line weight raised",
+      "status": "pass",
+      "evidence": "elements.line.borderWidth changed from 1.5 to 2 per plan 6.2 mitigation 3 (1 site)."
+    },
+    {
+      "item": "Point markers NOT added",
+      "status": "pass",
+      "evidence": "elements.point.radius remains 0, per plan 6.2 mitigation 4 (do not add point markers to the rolling charts). Left untouched."
+    },
+    {
+      "item": "Accent dataset colour migrated (Q1)",
+      "status": "pass",
+      "evidence": "The 2 memory-chart datasets (ovMemChart, memChart) changed from borderColor #007acc to #4db8ff, with fills from rgba(0,122,204,...) to rgba(77,184,255,...). Remaining '#007acc': 0. The other 7 datasets keep their semantic hues (#107c41 CPU, #ce9178 download, #4ec9b0 upload, #a855f7 swap)."
+    },
+    {
+      "item": "Metric card colours kept in sync with their charts",
+      "status": "pass",
+      "evidence": "The two memory card values (ov-mem-val, mem-val) used #9cdcfe while their charts used #007acc - already mismatched. After migrating the charts to #4db8ff both card values were moved to #4db8ff so each card matches the line it sits above. Swap (#a855f7) and net (#ce9178) cards already matched their charts and were left alone."
+    }
+  ],
+  "resultsExtra": [
+    {
+      "item": "Xterm theme left byte-identical (Q3)",
+      "status": "pass",
+      "evidence": "Theme verified unchanged: { background: '#1e1e1e', foreground: '#d4d4d4', cursor: '#aeafad', selectionBackground: '#264f78' }. Instruction 2 asked to change the theme only if contrast was genuinely broken; foreground #d4d4d4 on background #1e1e1e is approximately 11:1, well above the 4.5:1 floor, so no change was warranted. The terminal pane already has a --bg-glass-dark backing from S4a, so the opaque Xterm canvas reads as a recessed dark pane."
+    },
+    {
+      "item": "allowTransparency NOT enabled",
+      "status": "pass",
+      "evidence": "Zero occurrences of allowTransparency in the file. Xterm background remains opaque as instructed."
+    },
+    {
+      "item": "Chart logic and data flow unchanged",
+      "status": "pass",
+      "evidence": "Function call counts unchanged: updateChartData 6, updateDualChartData 3, chart.update('none') 2, MAX_DATA_POINTS 11, data.memory.percent 5. Dataset count unchanged at 9. Only colour, weight and tooltip-presentation values were edited; the x/y max override on the net/swap charts is untouched."
+    },
+    {
+      "item": "RETEST - WebSocket metrics no regression",
+      "status": "pass",
+      "evidence": "/ws/metrics streamed multiple successive frames. Frame keys: cpu, memory, swap, storage, network, system, processes, docker, commandsCount, timestamp. Types confirmed numeric for cpu.usage, memory.percent and swap.percent - exactly the three fields the charts consume via updateChartData."
+    },
+    {
+      "item": "RETEST - PTY terminal no regression",
+      "status": "pass",
+      "evidence": "Interactive round-trip over /ws/terminal?target=host: sent 'echo MARKER_$((6*7))' and received 'MARKER_42' back, proving server-side arithmetic evaluated in a live shell rather than a static echo. Keystroke input path and PTY output path both verified."
+    },
+    {
+      "item": "RETEST - pages and endpoints",
+      "status": "pass",
+      "evidence": "All four UI pages return 200. GET /api/commands 200, /api/docker/containers 200, /api/tasks/items 200, /api/tasks/meta 200, /api/tasks/projects 200. Monitor page serves the new chart grid rgba value and zero #333333."
+    },
+    {
+      "item": "Scope containment",
+      "status": "pass",
+      "evidence": "S4b-unique markers (tooltip styling, borderWidth 2) exist only in public/monitor-management/index.html. Sibling pages index.html, task-management/index.html and terminal.html contain 0 occurrences of 'borderWidth: 2'. Their earlier rgba(255,255,255,0.07) hits are the pre-existing --chart-grid token from S1/S2, not S4b edits."
+    },
+    {
+      "item": "Minimal diff",
+      "status": "pass",
+      "evidence": "File grew 1791 to 1803 lines (+12 net). No chart object was rewritten; edits were confined to the shared commonChartOptions block, the two memory dataset literals, the netChart legend line, and two card-value attributes."
+    }
+  ],
+  "totals": { "pass": 17, "fail": 0 },
+  "notes": "S4b completes the glassmorphism refactor. All four sub-sessions (S1 portal, S2 task board, S3 terminal, S4a + S4b monitor) are now shipped."
+}
