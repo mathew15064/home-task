@@ -17,7 +17,7 @@ Each project or idea lives on its own branch, with its own source code, notes, a
 | Project | What I'm exploring | Branch |
 | --- | --- | --- |
 | TikTok Explore | Collecting and exploring social data with Rust, React, and SQLite. | [tiktok-explore](https://github.com/mathew15064/home-task/tree/tiktok-explore) |
-| Home Task | Personal task management and a system-monitoring workspace. | [main](https://github.com/mathew15064/home-task/tree/main) |
+| Home Task | Personal task management and a system-monitoring workspace. | [backup](https://github.com/mathew15064/home-task/tree/backup) |
 
 [Explore all branches](https://github.com/mathew15064/home-task/branches)
 
