@@ -232,3 +232,8 @@ Entries are ordered newest-first (descending timestamp).
   - Added Quick Commands Runner with async CRUD storage (`./data/commands.json`), clipboard copy button (`📋`), container/command duplication (`📑 Duplicate`), and output execution drawer.
   - Added responsive sidebar overlay drawer for mobile/small viewports (< 1024px).
   - Initialized staging documentation and scaffolding for the upcoming `task-management` module.
+
+- **Timestamp:** 2026-12-09T08:41:04+00:00
+  - **Module Affected:** tiktok-explore (standalone)
+  - **Type:** Feature
+  - **Summary:** Import the TikTok Collector through Balanced Hashtag Collection in an isolated subdirectory on branch tiktok-explore. Keep the existing dashboard unchanged; exclude credentials, live SQLite data, and generated artifacts.
