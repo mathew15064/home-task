@@ -1,0 +1,1 @@
+{"name":"alive-dragon-v2","version":"1.0.0","private":true,"type":"module","scripts":{"build":"vite build"},"dependencies":{"three":"0.180.0"},"devDependencies":{"vite":"7.2.2"}}
